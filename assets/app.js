@@ -19,7 +19,7 @@
     { id: 'ai-arch', name: 'AI: для архитектора', icon: '🧠', desc: 'LLM в продуктовых системах: RAG, агенты, guardrails, eval, стоимость и latency, LLMOps.' },
     { id: 'process', name: 'Процессы и команда', icon: '🗂️', desc: 'Scrum и Kanban, бэклог и приоритизация, оценка и story points, планирование, RACI, тестирование и дефекты, коммуникация и встречи.' },
     { id: 'lead', name: 'Lead SA и soft skills', icon: '🧭', desc: 'Управление командой аналитиков, процессы, стейкхолдеры, конфликты, найм, поведенческие вопросы.' },
-    { id: 'me', name: 'Мой опыт (личное)', icon: '👤', desc: 'Ваши истории для интервью по формату STAR и кейсы из реальной работы. Хранится только у вас, в публичный репозиторий не попадает.' }
+    { id: 'me', name: 'Мой опыт', icon: '👤', desc: 'Легенда и STAR-истории по реальной работе Solution Architect: платформа обмена данными центр ↔ магазины. Имена заменены должностями.' }
   ];
   var ROLES = { ssa: 'Senior SA', lsa: 'Lead SA', arch: 'Solution Architect' };
   var DOMAINS = { general: 'Общее', fintech: 'Финтех', bigtech: 'BigTech', retail: 'Ритейл / кассы / платежи' };
