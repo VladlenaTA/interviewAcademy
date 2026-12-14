@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 416" width="960" height="416" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#495057"/></marker></defs>
+<rect width="960" height="416" fill="#ffffff"/>
+<text x="16" y="24" font-size="15" font-weight="700" fill="#1b1f2a">Фискализация интернет-заказа (54-ФЗ)</text><g transform="translate(0,20)">
+<line x1="150.0" y1="88.0" x2="190.0" y2="88.0" stroke="#495057" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="170.0" y="88.0" font-size="10" text-anchor="middle" fill="#343a40" stroke="#ffffff" stroke-width="3" paint-order="stroke">оплата</text>
+<line x1="265.0" y1="116.0" x2="265.0" y2="180.0" stroke="#495057" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="265.0" y="148.0" font-size="10" text-anchor="middle" fill="#343a40" stroke="#ffffff" stroke-width="3" paint-order="stroke">платёж</text>
+<line x1="265.0" y1="180.0" x2="265.0" y2="116.0" stroke="#495057" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<text x="265.0" y="148.0" font-size="10" text-anchor="middle" fill="#343a40" stroke="#ffffff" stroke-width="3" paint-order="stroke">статус</text>
+<line x1="340.0" y1="90.6" x2="390.0" y2="92.3" stroke="#495057" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="365.0" y="91.4" font-size="10" text-anchor="middle" fill="#343a40" stroke="#ffffff" stroke-width="3" paint-order="stroke">событие «оплачено»</text>
+<line x1="470.0" y1="130.0" x2="470.0" y2="180.0" stroke="#495057" stroke-width="1.4" marker-end="url(#a)"/>
+<line x1="521.0" y1="180.0" x2="630.3" y2="120.0" stroke="#495057" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="575.7" y="150.0" font-size="10" text-anchor="middle" fill="#343a40" stroke="#ffffff" stroke-width="3" paint-order="stroke">чек: предоплата 100%</text>
+<line x1="770.0" y1="89.1" x2="820.0" y2="88.6" stroke="#495057" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="795.0" y="88.8" font-size="10" text-anchor="middle" fill="#343a40" stroke="#ffffff" stroke-width="3" paint-order="stroke">ФД</text>
+<line x1="875.0" y1="116.0" x2="875.0" y2="180.0" stroke="#495057" stroke-width="1.4" marker-end="url(#a)"/>
+<line x1="685.0" y1="120.0" x2="685.0" y2="180.0" stroke="#495057" stroke-width="1.4" marker-end="url(#a)"/>
+<line x1="470.0" y1="130.0" x2="470.0" y2="290.0" stroke="#495057" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<rect x="20" y="60" width="130" height="56" rx="28.0" fill="#f3f0ff" stroke="#7048e8" stroke-width="1.5"/>
+<text x="85.0" y="92.0" font-size="11.5" text-anchor="middle" fill="#1b1f2a">Покупатель</text>
+<rect x="190" y="60" width="150" height="56" rx="8" fill="#e7f0ff" stroke="#3b5bdb" stroke-width="1.5"/>
+<text x="265.0" y="85.5" font-size="11.5" text-anchor="middle" fill="#1b1f2a">Checkout / Order</text>
+<text x="265.0" y="98.5" font-size="11.5" text-anchor="middle" fill="#1b1f2a">Service</text>
+<rect x="190" y="180" width="150" height="56" rx="8" fill="#f1f3f5" stroke="#868e96" stroke-width="1.5" stroke-dasharray="5 3"/>
+<text x="265.0" y="212.0" font-size="11.5" text-anchor="middle" fill="#343a40">Эквайер / PSP</text>
+<rect x="390" y="60" width="160" height="70" rx="8" fill="#e7f0ff" stroke="#3b5bdb" stroke-width="1.5"/>
+<text x="470.0" y="86.0" font-size="11.5" text-anchor="middle" fill="#1b1f2a">Fiscal Service</text>
+<text x="470.0" y="99.0" font-size="11.5" text-anchor="middle" fill="#1b1f2a">(очередь чеков,</text>
+<text x="470.0" y="112.0" font-size="11.5" text-anchor="middle" fill="#1b1f2a">идемпотентность)</text>
+<rect x="390" y="180" width="160" height="56" fill="#fff4e0" stroke="#e8590c" stroke-width="1.5"/><line x1="400" y1="180" x2="400" y2="236" stroke="#e8590c"/><line x1="540" y1="180" x2="540" y2="236" stroke="#e8590c"/>
+<text x="470.0" y="205.5" font-size="11.5" text-anchor="middle" fill="#1b1f2a">Outbox / очередь</text>
+<text x="470.0" y="218.5" font-size="11.5" text-anchor="middle" fill="#1b1f2a">чеков</text>
+<rect x="600" y="60" width="170" height="60" rx="8" fill="#f1f3f5" stroke="#868e96" stroke-width="1.5" stroke-dasharray="5 3"/>
+<text x="685.0" y="87.5" font-size="11.5" text-anchor="middle" fill="#343a40">Облачная ККТ + ФН</text>
+<text x="685.0" y="100.5" font-size="11.5" text-anchor="middle" fill="#343a40">(«касса как сервис»)</text>
+<rect x="820" y="60" width="110" height="56" rx="8" fill="#f1f3f5" stroke="#868e96" stroke-width="1.5" stroke-dasharray="5 3"/>
+<text x="875.0" y="92.0" font-size="11.5" text-anchor="middle" fill="#343a40">ОФД</text>
+<rect x="820" y="180" width="110" height="56" rx="8" fill="#f1f3f5" stroke="#868e96" stroke-width="1.5" stroke-dasharray="5 3"/>
+<text x="875.0" y="212.0" font-size="11.5" text-anchor="middle" fill="#343a40">ФНС</text>
+<rect x="600" y="180" width="170" height="56" rx="28.0" fill="#f3f0ff" stroke="#7048e8" stroke-width="1.5"/>
+<text x="685.0" y="205.5" font-size="11.5" text-anchor="middle" fill="#1b1f2a">Чек (e-mail/SMS)</text>
+<text x="685.0" y="218.5" font-size="11.5" text-anchor="middle" fill="#1b1f2a">покупателю</text>
+<rect x="390" y="290" width="160" height="56" rx="8" fill="#fdecec" stroke="#c92a2a" stroke-width="1.5"/>
+<text x="470.0" y="315.5" font-size="11.5" text-anchor="middle" fill="#1b1f2a">Сверка: заказы ↔</text>
+<text x="470.0" y="328.5" font-size="11.5" text-anchor="middle" fill="#1b1f2a">оплаты ↔ чеки</text>
+</g>
+<rect x="16" y="398" width="14" height="10" fill="#e7f0ff" stroke="#3b5bdb"/><text x="34" y="407" font-size="10" fill="#495057">сервис</text>
+<rect x="82" y="398" width="14" height="10" fill="#e6f6ea" stroke="#2b8a3e"/><text x="100" y="407" font-size="10" fill="#495057">хранилище</text>
+<rect x="166" y="398" width="14" height="10" fill="#fff4e0" stroke="#e8590c"/><text x="184" y="407" font-size="10" fill="#495057">очередь/шина</text>
+<rect x="268" y="398" width="14" height="10" fill="#f1f3f5" stroke="#868e96"/><text x="286" y="407" font-size="10" fill="#495057">внешняя система</text>
+<rect x="388" y="398" width="14" height="10" fill="#fdecec" stroke="#c92a2a"/><text x="406" y="407" font-size="10" fill="#495057">риск/контроль</text>
+<rect x="496" y="398" width="14" height="10" fill="#f3f0ff" stroke="#7048e8"/><text x="514" y="407" font-size="10" fill="#495057">актор</text>
+</svg>

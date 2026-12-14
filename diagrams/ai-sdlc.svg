@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 970 326" width="970" height="326" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#495057"/></marker></defs>
+<rect width="970" height="326" fill="#ffffff"/>
+<text x="16" y="24" font-size="15" font-weight="700" fill="#1b1f2a">AI в работе аналитика: от встречи до спецификации</text><g transform="translate(0,20)">
+<line x1="170.0" y1="108.0" x2="200.0" y2="108.0" stroke="#495057" stroke-width="1.4" marker-end="url(#a)"/>
+<line x1="350.0" y1="108.0" x2="380.0" y2="108.0" stroke="#495057" stroke-width="1.4" marker-end="url(#a)"/>
+<line x1="465.0" y1="200.0" x2="465.0" y2="136.0" stroke="#495057" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<line x1="550.0" y1="108.0" x2="600.0" y2="108.0" stroke="#495057" stroke-width="1.4" marker-end="url(#a)"/>
+<line x1="750.0" y1="108.0" x2="780.0" y2="108.0" stroke="#495057" stroke-width="1.4" marker-end="url(#a)"/>
+<line x1="860.0" y1="136.0" x2="860.0" y2="200.0" stroke="#495057" stroke-width="1.4" marker-end="url(#a)"/>
+<line x1="780.0" y1="228.0" x2="750.0" y2="228.0" stroke="#495057" stroke-width="1.4" marker-end="url(#a)"/>
+<line x1="675.0" y1="136.0" x2="675.0" y2="200.0" stroke="#495057" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<rect x="20" y="80" width="150" height="56" rx="28.0" fill="#f3f0ff" stroke="#7048e8" stroke-width="1.5"/>
+<text x="95.0" y="105.5" font-size="11.5" text-anchor="middle" fill="#1b1f2a">Встреча / интервью</text>
+<text x="95.0" y="118.5" font-size="11.5" text-anchor="middle" fill="#1b1f2a">(запись, согласие)</text>
+<rect x="200" y="80" width="150" height="56" rx="8" fill="#e7f0ff" stroke="#3b5bdb" stroke-width="1.5"/>
+<text x="275.0" y="105.5" font-size="11.5" text-anchor="middle" fill="#1b1f2a">Транскрибация</text>
+<text x="275.0" y="118.5" font-size="11.5" text-anchor="middle" fill="#1b1f2a">(on-prem при ПДн)</text>
+<rect x="380" y="80" width="170" height="56" rx="8" fill="#e7f0ff" stroke="#3b5bdb" stroke-width="1.5"/>
+<text x="465.0" y="105.5" font-size="11.5" text-anchor="middle" fill="#1b1f2a">LLM: резюме, вопросы,</text>
+<text x="465.0" y="118.5" font-size="11.5" text-anchor="middle" fill="#1b1f2a">черновик user stories</text>
+<path d="M380,207 a85.0,7 0 0,0 170,0 v42 a85.0,7 0 0,1 -170,0 z" fill="#e6f6ea" stroke="#2b8a3e" stroke-width="1.5"/><ellipse cx="465.0" cy="207" rx="85.0" ry="7" fill="#e6f6ea" stroke="#2b8a3e" stroke-width="1.5"/>
+<text x="465.0" y="228.5" font-size="11.5" text-anchor="middle" fill="#1b1f2a">Контекст: глоссарий,</text>
+<text x="465.0" y="241.5" font-size="11.5" text-anchor="middle" fill="#1b1f2a">шаблоны, NFR-чеклист</text>
+<rect x="600" y="80" width="150" height="56" rx="28.0" fill="#f3f0ff" stroke="#7048e8" stroke-width="1.5"/>
+<text x="675.0" y="105.5" font-size="11.5" text-anchor="middle" fill="#1b1f2a">Аналитик: ревью,</text>
+<text x="675.0" y="118.5" font-size="11.5" text-anchor="middle" fill="#1b1f2a">уточнения</text>
+<rect x="780" y="80" width="160" height="56" rx="8" fill="#e7f0ff" stroke="#3b5bdb" stroke-width="1.5"/>
+<text x="860.0" y="105.5" font-size="11.5" text-anchor="middle" fill="#1b1f2a">LLM: OpenAPI,</text>
+<text x="860.0" y="118.5" font-size="11.5" text-anchor="middle" fill="#1b1f2a">Gherkin, edge cases</text>
+<rect x="780" y="200" width="160" height="56" rx="8" fill="#fdecec" stroke="#c92a2a" stroke-width="1.5"/>
+<text x="860.0" y="225.5" font-size="11.5" text-anchor="middle" fill="#1b1f2a">Валидация: линтер</text>
+<text x="860.0" y="238.5" font-size="11.5" text-anchor="middle" fill="#1b1f2a">спеки, ревью QA/dev</text>
+<rect x="600" y="200" width="150" height="56" rx="8" fill="#f1f3f5" stroke="#868e96" stroke-width="1.5" stroke-dasharray="5 3"/>
+<text x="675.0" y="225.5" font-size="11.5" text-anchor="middle" fill="#343a40">Confluence / Jira</text>
+<text x="675.0" y="238.5" font-size="11.5" text-anchor="middle" fill="#343a40">(трассировка)</text>
+</g>
+<rect x="16" y="308" width="14" height="10" fill="#e7f0ff" stroke="#3b5bdb"/><text x="34" y="317" font-size="10" fill="#495057">сервис</text>
+<rect x="82" y="308" width="14" height="10" fill="#e6f6ea" stroke="#2b8a3e"/><text x="100" y="317" font-size="10" fill="#495057">хранилище</text>
+<rect x="166" y="308" width="14" height="10" fill="#fff4e0" stroke="#e8590c"/><text x="184" y="317" font-size="10" fill="#495057">очередь/шина</text>
+<rect x="268" y="308" width="14" height="10" fill="#f1f3f5" stroke="#868e96"/><text x="286" y="317" font-size="10" fill="#495057">внешняя система</text>
+<rect x="388" y="308" width="14" height="10" fill="#fdecec" stroke="#c92a2a"/><text x="406" y="317" font-size="10" fill="#495057">риск/контроль</text>
+<rect x="496" y="308" width="14" height="10" fill="#f3f0ff" stroke="#7048e8"/><text x="514" y="317" font-size="10" fill="#495057">актор</text>
+</svg>

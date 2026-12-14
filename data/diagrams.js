@@ -1,0 +1,69 @@
+/* СГЕНЕРИРОВАНО tools/diagrams.py */
+ACADEMY.addDiagrams([
+ {
+  "file": "sa-loyalty",
+  "title": "Программа лояльности: касса ↔ процессинг лояльности",
+  "desc": "Синхронный расчёт скидки на кассе, офлайн-режим, асинхронная выгрузка в CRM.",
+  "caseId": "sa-loyalty"
+ },
+ {
+  "file": "sa-fiscal",
+  "title": "Фискализация интернет-заказа (54-ФЗ)",
+  "desc": "Предоплата 100% → полный расчёт при выдаче; облачная касса, ОФД, ФНС, чек покупателю.",
+  "caseId": "sa-fiscal"
+ },
+ {
+  "file": "sa-sbp",
+  "title": "Оплата по СБП (C2B, QR)",
+  "desc": "Динамический QR, статусы, callback и опрос статуса, таймауты.",
+  "caseId": "sa-sbp"
+ },
+ {
+  "file": "arch-payments",
+  "title": "Платёжная платформа: оркестрация и ledger",
+  "desc": "Idempotency, state machine, PSP-адаптеры, double-entry ledger, outbox, сверка.",
+  "caseId": "arch-payments"
+ },
+ {
+  "file": "arch-transfer-saga",
+  "title": "Перевод между счетами: saga + outbox",
+  "desc": "Оркестрируемая сага, компенсации, транзакционный outbox, идемпотентные потребители.",
+  "caseId": "arch-transfer"
+ },
+ {
+  "file": "arch-pos",
+  "title": "Кассовый контур сети магазинов",
+  "desc": "Касса автономна; сервер магазина; центр; справочники вниз, продажи вверх; фискализация на месте.",
+  "caseId": "arch-pos"
+ },
+ {
+  "file": "arch-notify",
+  "title": "Платформа уведомлений",
+  "desc": "Приоритеты, дедупликация, предпочтения, провайдеры с failover, rate limiting.",
+  "caseId": "arch-notify"
+ },
+ {
+  "file": "arch-flash",
+  "title": "Флеш-распродажа: высокая нагрузка на каталог и резерв",
+  "desc": "CDN, кэш, виртуальная очередь, атомарный резерв стока, асинхронное оформление.",
+  "caseId": "arch-flash"
+ },
+ {
+  "file": "ai-rag",
+  "title": "RAG-ассистент для поддержки / базы знаний",
+  "desc": "Ingestion, chunking, hybrid search, reranking, генерация с цитатами, guardrails, eval.",
+  "caseId": "ai-rag-support"
+ },
+ {
+  "file": "ai-agent",
+  "title": "LLM-агент с инструментами и guardrails",
+  "desc": "Оркестратор, tool calling (MCP), политики доступа, human-in-the-loop, аудит.",
+  "caseId": "ai-agent-ops"
+ },
+ {
+  "file": "ai-sdlc",
+  "title": "AI в работе аналитика: от встречи до спецификации",
+  "desc": "Транскрипт → черновик требований → проверка → спецификация/API → тест-кейсы; человек в контуре.",
+  "caseId": "ai-analyst-pipeline"
+ }
+]);

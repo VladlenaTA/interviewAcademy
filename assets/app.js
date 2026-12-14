@@ -1,0 +1,547 @@
+/* Interview Academy engine. Pure JS, no deps, works on file:// and GitHub Pages. */
+(function () {
+  'use strict';
+
+  // ---------- registry ----------
+  var A = window.ACADEMY = window.ACADEMY || {};
+  A.items = A.items || [];
+  A.sources = A.sources || {};
+  A.diagrams = A.diagrams || [];
+  A.add = function (x) { (Array.isArray(x) ? x : [x]).forEach(function (i) { A.items.push(i); }); };
+  A.addSources = function (o) { for (var k in o) A.sources[k] = o[k]; };
+  A.addDiagrams = function (arr) { arr.forEach(function (d) { A.diagrams.push(d); }); };
+
+  var BLOCKS = [
+    { id: 'sa', name: 'Системный анализ', icon: '📐', desc: 'Требования, интеграции, моделирование данных, API, NFR, документация. Основа для Senior и Lead SA.' },
+    { id: 'arch', name: 'Solution Architecture', icon: '🏗️', desc: 'Проектирование решений: распределённые системы, надёжность, данные, безопасность, trade-offs.' },
+    { id: 'ai-analyst', name: 'AI: инструмент аналитика', icon: '🤖', desc: 'LLM для требований и документации, промпты, агенты в SDLC, проверка качества, риски.' },
+    { id: 'ai-arch', name: 'AI: для архитектора', icon: '🧠', desc: 'LLM в продуктовых системах: RAG, агенты, guardrails, eval, стоимость и latency, LLMOps.' },
+    { id: 'lead', name: 'Lead SA и soft skills', icon: '🧭', desc: 'Управление командой аналитиков, процессы, стейкхолдеры, конфликты, найм, поведенческие вопросы.' }
+  ];
+  var ROLES = { ssa: 'Senior SA', lsa: 'Lead SA', arch: 'Solution Architect' };
+  var DOMAINS = { general: 'Общее', fintech: 'Финтех', bigtech: 'BigTech', retail: 'Ритейл / кассы / платежи' };
+  var TYPES = { case: 'Кейс', quiz: 'Квиз', deck: 'Карточки', mock: 'Мок-интервью' };
+  var TYPE_ORDER = ['case', 'mock', 'quiz', 'deck'];
+
+  // ---------- storage ----------
+  var KEY = 'interview-academy.v1';
+  var S;
+  function load() {
+    try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
+    S.cases = S.cases || {}; S.quiz = S.quiz || {}; S.cards = S.cards || {}; S.mock = S.mock || {};
+    S.recent = S.recent || []; S.filters = S.filters || { role: '', domain: '' };
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Не удалось сохранить прогресс: ' + e.message); } }
+  function touch(id) { S.recent = [id].concat(S.recent.filter(function (x) { return x !== id; })).slice(0, 6); save(); }
+
+  // ---------- helpers ----------
+  function $(s, r) { return (r || document).querySelector(s); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function byId(id) { for (var i = 0; i < A.items.length; i++) if (A.items[i].id === id) return A.items[i]; return null; }
+  function block(id) { for (var i = 0; i < BLOCKS.length; i++) if (BLOCKS[i].id === id) return BLOCKS[i]; return { id: id, name: id, icon: '' }; }
+  function toast(msg) { var t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2600); }
+  function h(html) { $('#app').innerHTML = html; window.scrollTo(0, 0); }
+
+  // ---------- markdown (subset) ----------
+  function inline(s) {
+    s = esc(s);
+    s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+    s = s.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+    s = s.replace(/(^|[\s(])_([^_]+)_(?=[\s).,:;!?]|$)/g, '$1<i>$2</i>');
+    s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (m, t, u) {
+      if (!/^(https?:|#|diagrams\/|docs\/|sources\/)/.test(u)) return t;
+      var ext = /^https?:/.test(u) ? ' target="_blank" rel="noopener"' : '';
+      return '<a href="' + u + '"' + ext + '>' + t + '</a>';
+    });
+    return s;
+  }
+  function md(src) {
+    if (!src) return '';
+    var lines = String(src).replace(/\r/g, '').split('\n');
+    // strip common indentation
+    var min = 99; lines.forEach(function (l) { if (l.trim()) { var m = l.match(/^ */)[0].length; if (m < min) min = m; } });
+    if (min && min < 99) lines = lines.map(function (l) { return l.slice(min); });
+    var out = [], i = 0, list = null;
+    function closeList() { if (list) { out.push('</' + list + '>'); list = null; } }
+    while (i < lines.length) {
+      var l = lines[i];
+      if (/^~~~/.test(l)) {
+        closeList(); var buf = []; i++;
+        while (i < lines.length && !/^~~~/.test(lines[i])) { buf.push(esc(lines[i])); i++; }
+        out.push('<pre><code>' + buf.join('\n') + '</code></pre>'); i++; continue;
+      }
+      if (/^\|/.test(l)) {
+        closeList(); var rows = [];
+        while (i < lines.length && /^\|/.test(lines[i])) { rows.push(lines[i]); i++; }
+        var t = '<table>';
+        rows.forEach(function (r, ri) {
+          if (/^\|[\s:|-]+\|?$/.test(r)) return;
+          var cells = r.replace(/^\||\|$/g, '').split('|');
+          var tag = ri === 0 ? 'th' : 'td';
+          t += '<tr>' + cells.map(function (c) { return '<' + tag + '>' + inline(c.trim()) + '</' + tag + '>'; }).join('') + '</tr>';
+        });
+        out.push(t + '</table>'); continue;
+      }
+      var m;
+      if ((m = l.match(/^(#{2,4})\s+(.*)/))) { closeList(); out.push('<h4>' + inline(m[2]) + '</h4>'); i++; continue; }
+      if ((m = l.match(/^>\s?(.*)/))) { closeList(); out.push('<blockquote>' + inline(m[1]) + '</blockquote>'); i++; continue; }
+      if ((m = l.match(/^\s*[-*•]\s+(.*)/))) { if (list !== 'ul') { closeList(); out.push('<ul>'); list = 'ul'; } out.push('<li>' + inline(m[1]) + '</li>'); i++; continue; }
+      if ((m = l.match(/^\s*\d+[.)]\s+(.*)/))) { if (list !== 'ol') { closeList(); out.push('<ol>'); list = 'ol'; } out.push('<li>' + inline(m[1]) + '</li>'); i++; continue; }
+      if (!l.trim()) { closeList(); i++; continue; }
+      closeList();
+      var para = [l]; i++;
+      while (i < lines.length && lines[i].trim() && !/^(\||~~~|#{2,4}\s|>|\s*[-*•]\s|\s*\d+[.)]\s)/.test(lines[i])) { para.push(lines[i]); i++; }
+      out.push('<p>' + inline(para.join(' ')) + '</p>');
+    }
+    closeList();
+    return '<div class="md">' + out.join('') + '</div>';
+  }
+  A.md = md;
+
+  // ---------- filters ----------
+  function matches(it) {
+    var f = S.filters;
+    if (f.role && it.roles && it.roles.indexOf(f.role) < 0) return false;
+    if (f.domain && it.domain && it.domain !== f.domain && it.domain !== 'general') return false;
+    return true;
+  }
+  function filterChips() {
+    var r = '<div class="chips"><span class="muted small" style="align-self:center">Роль:</span>' +
+      '<button class="chip' + (!S.filters.role ? ' on' : '') + '" data-f="role" data-v="">Все</button>';
+    for (var k in ROLES) r += '<button class="chip' + (S.filters.role === k ? ' on' : '') + '" data-f="role" data-v="' + k + '">' + ROLES[k] + '</button>';
+    r += '</div><div class="chips"><span class="muted small" style="align-self:center">Домен:</span>' +
+      '<button class="chip' + (!S.filters.domain ? ' on' : '') + '" data-f="domain" data-v="">Все</button>';
+    for (var d in DOMAINS) if (d !== 'general') r += '<button class="chip' + (S.filters.domain === d ? ' on' : '') + '" data-f="domain" data-v="' + d + '">' + DOMAINS[d] + '</button>';
+    return r + '</div>';
+  }
+  function bindChips() {
+    document.querySelectorAll('.chip[data-f]').forEach(function (b) {
+      b.onclick = function () { S.filters[b.dataset.f] = b.dataset.v; save(); route(); };
+    });
+  }
+
+  // ---------- progress ----------
+  function itemDone(it) {
+    if (it.type === 'case') { var c = S.cases[it.id]; return !!(c && c.done); }
+    if (it.type === 'quiz') return !!S.quiz[it.id];
+    if (it.type === 'mock') return !!(S.mock[it.id] && S.mock[it.id].runs && S.mock[it.id].runs.length);
+    if (it.type === 'deck') { var n = 0; it.cards.forEach(function (c, i) { var s = S.cards[it.id + ':' + i]; if (s && s.box >= 3) n++; }); return n === it.cards.length; }
+    return false;
+  }
+  function itemPct(it) {
+    if (it.type === 'case') { var c = S.cases[it.id]; if (!c) return 0; if (c.done) return 100; return Math.round(100 * Object.keys(c.revealed || {}).length / it.stages.length); }
+    if (it.type === 'quiz') { var q = S.quiz[it.id]; return q ? q.best : 0; }
+    if (it.type === 'mock') { var m = S.mock[it.id]; return m && m.runs && m.runs.length ? m.runs[m.runs.length - 1].pct : 0; }
+    if (it.type === 'deck') { var n = 0; it.cards.forEach(function (c, i) { var s = S.cards[it.id + ':' + i]; if (s) n += Math.min(s.box, 3); }); return Math.round(100 * n / (3 * it.cards.length)); }
+    return 0;
+  }
+  function itemCard(it) {
+    var meta = [];
+    if (it.type === 'case') meta.push(it.stages.length + ' этапов');
+    if (it.type === 'quiz') meta.push(it.questions.length + ' вопр.');
+    if (it.type === 'deck') meta.push(it.cards.length + ' карт.');
+    if (it.type === 'mock') meta.push(it.minutes + ' мин');
+    if (it.time) meta.push('~' + it.time + ' мин');
+    var pct = itemPct(it);
+    return '<div class="card link" data-go="#/' + it.type + '/' + it.id + '">' +
+      '<div class="blockbar" style="background:var(--b-' + it.block + ')"></div>' +
+      '<div class="tags"><span class="tag t-' + it.type + '">' + TYPES[it.type] + '</span>' +
+      (it.domain && it.domain !== 'general' ? '<span class="tag">' + DOMAINS[it.domain] + '</span>' : '') +
+      (it.level ? '<span class="tag">' + esc(it.level) + '</span>' : '') +
+      (itemDone(it) ? '<span class="tag done">✓ пройдено</span>' : '') + '</div>' +
+      '<h3>' + esc(it.title) + '</h3><div class="muted small">' + esc(it.summary || '') + '</div>' +
+      '<div class="muted small" style="margin-top:6px">' + meta.join(' · ') + '</div>' +
+      '<div class="progress"><i style="width:' + pct + '%"></i></div></div>';
+  }
+  function bindGo() { document.querySelectorAll('[data-go]').forEach(function (e) { e.onclick = function () { location.hash = e.dataset.go; }; }); }
+
+  // ---------- views ----------
+  function viewHome() {
+    var total = A.items.filter(matches), done = total.filter(itemDone).length;
+    var html = '<h1>Тренажёр к собеседованиям: Senior / Lead SA и Solution Architect</h1>' +
+      '<p class="muted">Всё многоступенчатое: базовая задача → ваш ответ → эталон и рубрика → усложнение от интервьюера → следующий этап. ' +
+      'Прогресс хранится в этом браузере. Пройдено: <b>' + done + '</b> из ' + total.length + '.</p>' + filterChips();
+    var rec = S.recent.map(byId).filter(Boolean);
+    if (rec.length) html += '<h2>Продолжить</h2><div class="grid">' + rec.slice(0, 3).map(itemCard).join('') + '</div>';
+    html += '<h2>Блоки</h2><div class="grid">';
+    BLOCKS.forEach(function (b) {
+      var its = A.items.filter(function (i) { return i.block === b.id && matches(i); });
+      if (!its.length) return;
+      var d = its.filter(itemDone).length, cnt = {};
+      its.forEach(function (i) { cnt[i.type] = (cnt[i.type] || 0) + 1; });
+      html += '<div class="card link" data-go="#/block/' + b.id + '"><div class="blockbar" style="background:var(--b-' + b.id + ')"></div>' +
+        '<h3>' + b.icon + ' ' + b.name + '</h3><div class="muted small">' + b.desc + '</div><div class="tags">' +
+        TYPE_ORDER.filter(function (t) { return cnt[t]; }).map(function (t) { return '<span class="tag t-' + t + '">' + TYPES[t] + ': ' + cnt[t] + '</span>'; }).join('') +
+        '</div><div class="progress"><i style="width:' + Math.round(100 * d / its.length) + '%"></i></div></div>';
+    });
+    html += '</div><h2>Как готовиться</h2><div class="panel">' + md(
+      '1. **Кейсы**: отвечайте письменно или вслух с таймером, только потом открывайте эталон. Отмечайте пункты рубрики честно.\n' +
+      '2. **Усложнения**: каждый следующий этап меняет условия так, как это делает интервьюер. Не перечитывайте эталон прошлого этапа, держите решение в голове.\n' +
+      '3. **Мок-интервью**: таймер на вопрос, затем доп. вопросы по одному. Тренируйте ответ по структуре: контекст → решение → trade-offs → риски.\n' +
+      '4. **Карточки**: интервальное повторение по системе Лейтнера (5 коробок). Возвращайтесь каждый день на 10 минут.\n' +
+      '5. **Квизы**: после ответа открывайте каверзный доп. вопрос. Он проверяет понимание, а не память.\n\n' +
+      'Рекомендуемый порядок для Senior SA: Системный анализ → AI для аналитика → Архитектура. Для Lead SA добавьте блок Lead. Для Solution Architect: Архитектура → AI для архитектора → Системный анализ (интеграции и NFR).') + '</div>';
+    h(html); bindChips(); bindGo();
+  }
+
+  function viewBlock(id) {
+    var b = block(id);
+    var its = A.items.filter(function (i) { return i.block === id && matches(i); });
+    var html = '<p><a href="#/">← Все блоки</a></p><h1>' + b.icon + ' ' + b.name + '</h1><p class="muted">' + (b.desc || '') + '</p>' + filterChips();
+    TYPE_ORDER.forEach(function (t) {
+      var x = its.filter(function (i) { return i.type === t; });
+      if (!x.length) return;
+      html += '<h2>' + TYPES[t] + ' (' + x.length + ')</h2><div class="grid">' + x.map(itemCard).join('') + '</div>';
+    });
+    if (!its.length) html += '<p class="muted">Нет материалов под выбранные фильтры.</p>';
+    h(html); bindChips(); bindGo();
+  }
+
+  function sourcesBox(keys) {
+    if (!keys || !keys.length) return '';
+    return '<details><summary>Источники</summary><ul>' + keys.map(function (k) {
+      var s = A.sources[k];
+      if (!s) return '<li>' + esc(k) + '</li>';
+      return '<li>' + (s.url ? '<a href="' + s.url + '" target="_blank" rel="noopener">' + esc(s.title) + '</a>' : esc(s.title)) +
+        (s.author ? ' — ' + esc(s.author) : '') + (s.year ? ' (' + s.year + ')' : '') + '</li>';
+    }).join('') + '</ul></details>';
+  }
+  function diagramsBox(list) {
+    if (!list || !list.length) return '';
+    return list.map(function (f) {
+      var d = A.diagrams.filter(function (x) { return x.file === f; })[0] || { file: f, title: f };
+      return '<details class="diagram"><summary>Схема: ' + esc(d.title) + '</summary>' +
+        '<a href="diagrams/' + f + '.svg" target="_blank"><img loading="lazy" src="diagrams/' + f + '.svg" alt="' + esc(d.title) + '"></a>' +
+        '<div class="small muted">Исходник для draw.io: <a href="diagrams/' + f + '.drawio" download>' + f + '.drawio</a></div></details>';
+    }).join('');
+  }
+
+  // ----- case runner -----
+  function viewCase(id, stageParam) {
+    var it = byId(id); if (!it) return notFound();
+    touch(id);
+    var st = S.cases[id] = S.cases[id] || { answers: {}, revealed: {}, scores: {}, fu: {} };
+    var max = 0; for (var k in st.revealed) max = Math.max(max, +k + 1);
+    var cur = stageParam != null ? +stageParam : (st.done ? it.stages.length : Math.min(max, it.stages.length - 1));
+    if (cur > max) cur = max; // нельзя перепрыгнуть
+    var steps = it.stages.map(function (s, i) {
+      var cls = 'step' + (i === cur ? ' on' : '') + (st.revealed[i] ? ' ok' : '') + (i > max ? ' locked' : '');
+      return '<button class="' + cls + '" data-stage="' + i + '"' + (i > max ? ' disabled' : '') + '><span class="n">' + (i + 1) + '</span><span>' + esc(s.title) + '</span></button>';
+    }).join('') + '<button class="step' + (cur === it.stages.length ? ' on' : '') + (st.done ? ' ok' : ' locked') + '" data-stage="' + it.stages.length + '"' + (st.done ? '' : ' disabled') + '><span class="n">★</span><span>Итог</span></button>';
+    var body = '';
+    if (cur === it.stages.length) body = caseSummary(it, st);
+    else {
+      var s = it.stages[cur], rev = !!st.revealed[cur];
+      body += '<details' + (cur === 0 ? ' open' : '') + '><summary>Контекст кейса</summary>' + md(it.context) + diagramsBox(it.contextDiagrams) + '</details>';
+      body += '<div class="panel' + (cur > 0 ? ' twist' : '') + '"><div class="label' + (cur > 0 ? ' twist' : '') + '">' + (cur > 0 ? 'Этап ' + (cur + 1) + ' · Усложнение' : 'Этап 1 · Базовая задача') + '</div><h3 style="margin-top:0">' + esc(s.title) + '</h3>' + md(s.prompt) + '</div>';
+      if (s.hints && s.hints.length) body += '<details><summary>Подсказки (если застряли)</summary><ul>' + s.hints.map(function (x) { return '<li>' + inline(x) + '</li>'; }).join('') + '</ul></details>';
+      body += '<div class="label">Ваш ответ (сохраняется автоматически)</div><textarea id="ans" placeholder="Структура: допущения → решение → альтернативы и trade-offs → риски → что спросить у заказчика">' + esc(st.answers[cur] || '') + '</textarea>';
+      body += '<div class="row" style="margin:10px 0 16px"><button class="btn" id="reveal">' + (rev ? 'Эталон открыт' : 'Сравнить с эталоном') + '</button><span class="muted small" id="saved"></span></div>';
+      if (rev) {
+        body += '<div class="panel answer"><div class="label ok">Эталонный ответ</div>' + md(s.answer) + diagramsBox(s.diagrams) + '</div>';
+        if (s.rubric && s.rubric.length) {
+          var sc = st.scores[cur] || [];
+          body += '<div class="panel"><div class="label">Рубрика: отметьте, что было в вашем ответе</div><div class="rubric">' +
+            s.rubric.map(function (r, i) { return '<label><input type="checkbox" data-r="' + i + '"' + (sc[i] ? ' checked' : '') + '><span>' + inline(r) + '</span></label>'; }).join('') +
+            '</div><div class="small muted" style="margin-top:8px" id="rsc"></div></div>';
+        }
+        if (s.traps && s.traps.length) body += '<div class="panel"><div class="label bad">Типичные ошибки и ловушки</div>' + s.traps.map(function (t) { return '<div class="trap">' + inline(t) + '</div>'; }).join('') + '</div>';
+        if (s.followups && s.followups.length) {
+          body += '<div class="panel"><div class="label twist">Каверзные доп. вопросы интервьюера</div>' + s.followups.map(function (f, i) {
+            var key = cur + ':' + i, open = st.fu[key];
+            return '<div class="fu"><div class="q">❓ ' + inline(f.q) + '</div>' + (open ? md(f.a) : '<button class="btn sec" style="margin-top:6px" data-fu="' + key + '">Сначала ответьте сами, потом откройте</button>') + '</div>';
+          }).join('') + '</div>';
+        }
+        body += '<div class="row between"><span></span><button class="btn" id="next">' + (cur + 1 < it.stages.length ? 'Следующий этап: ' + esc(it.stages[cur + 1].title) + ' →' : 'Завершить кейс ★') + '</button></div>';
+      }
+    }
+    h('<p><a href="#/block/' + it.block + '">← ' + block(it.block).name + '</a></p><h1>' + esc(it.title) + '</h1>' +
+      '<div class="tags"><span class="tag t-case">Кейс</span>' + (it.domain ? '<span class="tag">' + DOMAINS[it.domain] + '</span>' : '') +
+      (it.roles || []).map(function (r) { return '<span class="tag">' + ROLES[r] + '</span>'; }).join('') + (it.time ? '<span class="tag">~' + it.time + ' мин</span>' : '') + '</div>' +
+      '<div class="layout"><div class="stepper">' + steps + '</div><div>' + body + '</div></div>');
+    document.querySelectorAll('[data-stage]').forEach(function (b) { b.onclick = function () { if (!b.disabled) location.hash = '#/case/' + id + '/' + b.dataset.stage; }; });
+    var ta = $('#ans'), t;
+    if (ta) ta.oninput = function () { st.answers[cur] = ta.value; clearTimeout(t); t = setTimeout(function () { save(); $('#saved').textContent = 'Сохранено'; }, 400); };
+    var rv = $('#reveal');
+    if (rv) rv.onclick = function () {
+      if (st.revealed[cur]) return;
+      if (!(st.answers[cur] || '').trim() && !confirm('Вы ничего не написали. Открыть эталон без попытки? (Лучше набросать хотя бы тезисы.)')) return;
+      st.revealed[cur] = 1; save(); viewCase(id, cur);
+    };
+    function rscore() {
+      var s = it.stages[cur]; if (!s || !s.rubric) return;
+      var sc = st.scores[cur] || [], n = sc.filter(Boolean).length, el = $('#rsc');
+      if (el) el.textContent = 'Покрыто ' + n + ' из ' + s.rubric.length + ' (' + Math.round(100 * n / s.rubric.length) + '%)';
+    }
+    document.querySelectorAll('[data-r]').forEach(function (c) { c.onchange = function () { var sc = st.scores[cur] = st.scores[cur] || []; sc[+c.dataset.r] = c.checked ? 1 : 0; save(); rscore(); }; });
+    rscore();
+    document.querySelectorAll('[data-fu]').forEach(function (b) { b.onclick = function () { st.fu[b.dataset.fu] = 1; save(); var y = window.scrollY; viewCase(id, cur); window.scrollTo(0, y); }; });
+    var nx = $('#next');
+    if (nx) nx.onclick = function () { if (cur + 1 >= it.stages.length) st.done = 1; save(); location.hash = '#/case/' + id + '/' + (cur + 1); };
+  }
+  function caseSummary(it, st) {
+    var tot = 0, got = 0;
+    var rows = it.stages.map(function (s, i) {
+      var n = (s.rubric || []).length, g = (st.scores[i] || []).filter(Boolean).length; tot += n; got += g;
+      return '<tr><td>' + (i + 1) + '. ' + esc(s.title) + '</td><td>' + g + ' / ' + n + '</td></tr>';
+    }).join('');
+    var pct = tot ? Math.round(100 * got / tot) : 0;
+    st.pct = pct; save();
+    var verdict = pct >= 75 ? 'Уровень уверенного кандидата. Переходите к следующему кейсу или к мок-интервью.' :
+      pct >= 50 ? 'Хорошая база, но интервьюер найдёт пробелы. Перечитайте эталоны этапов с низким баллом и пройдите кейс заново через 2–3 дня.' :
+        'Пока рано. Изучите источники ниже, затем пройдите кейс заново.';
+    return '<div class="panel"><div class="label ok">Итог кейса</div><div class="score">' + pct + '%</div><p>' + verdict + '</p>' +
+      '<div class="md"><table><tr><th>Этап</th><th>Рубрика</th></tr>' + rows + '</table></div>' +
+      (it.takeaways ? '<h3>Ключевые выводы</h3>' + md(it.takeaways) : '') + diagramsBox(it.diagrams) + sourcesBox(it.sources) +
+      '<div class="row" style="margin-top:12px"><button class="btn sec" id="restart">Пройти заново (ответы сотрутся)</button><a class="btn ghost" href="#/block/' + it.block + '">К блоку</a></div></div>';
+  }
+
+  // ----- quiz -----
+  var QZ = {};
+  function viewQuiz(id) {
+    var it = byId(id); if (!it) return notFound();
+    touch(id);
+    var q = QZ[id] = QZ[id] && QZ[id].i < it.questions.length ? QZ[id] : { i: 0, right: 0, picked: null, fu: false };
+    if (QZ[id].finished) q = QZ[id] = { i: 0, right: 0, picked: null, fu: false };
+    renderQuiz(it, q);
+  }
+  function renderQuiz(it, q) {
+    var Q = it.questions[q.i], answered = q.picked !== null;
+    var multi = Array.isArray(Q.correct);
+    var corr = multi ? Q.correct : [Q.correct];
+    var html = '<p><a href="#/block/' + it.block + '">← ' + block(it.block).name + '</a></p><h1>' + esc(it.title) + '</h1>' +
+      '<div class="row between"><span class="muted">Вопрос ' + (q.i + 1) + ' из ' + it.questions.length + '</span><span class="muted">Верно: ' + q.right + '</span></div>' +
+      '<div class="progress"><i style="width:' + Math.round(100 * q.i / it.questions.length) + '%"></i></div>' +
+      '<div class="panel" style="margin-top:14px">' + md(Q.q) + (multi ? '<div class="small muted">Несколько верных ответов. Отметьте все и нажмите «Проверить».</div>' : '') +
+      Q.options.map(function (o, i) {
+        var cls = 'opt';
+        if (answered) { if (corr.indexOf(i) >= 0) cls += ' right'; else if (q.picked.indexOf(i) >= 0) cls += ' wrong'; }
+        else if (q.sel && q.sel.indexOf(i) >= 0) cls += ' sel';
+        return '<button class="' + cls + '" data-o="' + i + '"' + (answered ? ' disabled' : '') + '>' + inline(o) + '</button>';
+      }).join('') + (multi && !answered ? '<button class="btn" id="check">Проверить</button>' : '') + '</div>';
+    if (answered) {
+      var ok = q.lastOk;
+      html += '<div class="panel"><div class="label ' + (ok ? 'ok' : 'bad') + '">' + (ok ? 'Верно' : 'Неверно') + '</div>' + md(Q.explain) + (Q.source ? '<div class="small muted">Источник: ' + esc((A.sources[Q.source] || {}).title || Q.source) + '</div>' : '') + '</div>';
+      if (Q.followup) html += '<div class="panel twist"><div class="label twist">Каверзный доп. вопрос</div>' + md(Q.followup.q) +
+        (q.fu ? md(Q.followup.a) : '<button class="btn sec" id="fu">Подумать и открыть ответ</button>') + '</div>';
+      html += '<div class="row between"><span></span><button class="btn" id="nextq">' + (q.i + 1 < it.questions.length ? 'Дальше →' : 'Результат') + '</button></div>';
+    }
+    h(html);
+    document.querySelectorAll('[data-o]').forEach(function (b) {
+      b.onclick = function () {
+        var i = +b.dataset.o;
+        if (multi) { q.sel = q.sel || []; var p = q.sel.indexOf(i); if (p >= 0) q.sel.splice(p, 1); else q.sel.push(i); renderQuiz(it, q); return; }
+        q.picked = [i]; q.lastOk = i === Q.correct; if (q.lastOk) q.right++; renderQuiz(it, q);
+      };
+    });
+    var ch = $('#check'); if (ch) ch.onclick = function () {
+      q.picked = (q.sel || []).slice(); var a = q.picked.slice().sort().join(','), b = corr.slice().sort().join(',');
+      q.lastOk = a === b; if (q.lastOk) q.right++; renderQuiz(it, q);
+    };
+    var fu = $('#fu'); if (fu) fu.onclick = function () { q.fu = true; var y = scrollY; renderQuiz(it, q); scrollTo(0, y); };
+    var n = $('#nextq'); if (n) n.onclick = function () {
+      if (q.i + 1 < it.questions.length) { q.i++; q.picked = null; q.sel = null; q.fu = false; renderQuiz(it, q); return; }
+      var pct = Math.round(100 * q.right / it.questions.length);
+      var rec = S.quiz[it.id] = S.quiz[it.id] || { best: 0, runs: 0 }; rec.best = Math.max(rec.best, pct); rec.last = pct; rec.runs++; save();
+      q.finished = true;
+      h('<p><a href="#/block/' + it.block + '">← ' + block(it.block).name + '</a></p><h1>' + esc(it.title) + '</h1><div class="panel"><div class="label ok">Результат</div><div class="score">' + pct + '%</div><p>Лучший результат: ' + rec.best + '%. Попыток: ' + rec.runs + '.</p>' + sourcesBox(it.sources) +
+        '<div class="row"><a class="btn" href="#/quiz/' + it.id + '?r=' + Date.now() + '">Ещё раз</a><a class="btn ghost" href="#/block/' + it.block + '">К блоку</a></div></div>');
+    };
+  }
+
+  // ----- flashcards (Leitner) -----
+  var DAY = 864e5, INTERVALS = [0, 1, 2, 4, 8, 16];
+  function viewDeck(id) {
+    var it = byId(id); if (!it) return notFound();
+    touch(id);
+    var now = Date.now();
+    var due = it.cards.map(function (c, i) { return i; }).filter(function (i) { var s = S.cards[id + ':' + i]; return !s || s.due <= now; });
+    var all = false;
+    if (!due.length) { due = it.cards.map(function (c, i) { return i; }); all = true; }
+    var sess = { list: due, k: 0, flipped: false, fu: false, all: all };
+    renderCard(it, sess);
+  }
+  function renderCard(it, s) {
+    var boxes = [0, 0, 0, 0, 0, 0];
+    it.cards.forEach(function (c, i) { var x = S.cards[it.id + ':' + i]; boxes[x ? x.box : 0]++; });
+    var head = '<p><a href="#/block/' + it.block + '">← ' + block(it.block).name + '</a></p><h1>' + esc(it.title) + '</h1>' +
+      '<div class="boxes"><span>Новые: ' + boxes[0] + '</span>' + [1, 2, 3, 4, 5].map(function (b) { return '<span>Коробка ' + b + ': ' + boxes[b] + '</span>'; }).join('') + '</div>';
+    if (s.k >= s.list.length) {
+      h(head + '<div class="panel" style="margin-top:14px"><div class="label ok">Сессия завершена</div><p>Карточки вернутся по расписанию: коробка 1 через день, 2 через 2 дня, 3 через 4, 4 через 8, 5 через 16.</p><div class="row"><a class="btn" href="#/deck/' + it.id + '?r=' + Date.now() + '">Ещё раз</a><a class="btn ghost" href="#/block/' + it.block + '">К блоку</a></div></div>');
+      return;
+    }
+    var i = s.list[s.k], c = it.cards[i];
+    var html = head + (s.all ? '<p class="small muted">На сегодня всё выучено. Повторяем всю колоду вне расписания.</p>' : '') +
+      '<p class="muted small">Карточка ' + (s.k + 1) + ' из ' + s.list.length + '. Нажмите на карточку или пробел, чтобы перевернуть.</p>' +
+      '<div class="panel flash" id="flip"><div class="side">' + (s.flipped ? 'Ответ' : 'Вопрос') + '</div>' + (s.flipped ? md(c.b) : md(c.f)) + '</div>';
+    if (s.flipped) {
+      if (c.x) html += '<div class="panel twist"><div class="label twist">Доп. вопрос</div>' + md(c.x) + (s.fu ? md(c.xa) : '<button class="btn sec" id="fu">Открыть ответ</button>') + '</div>';
+      html += '<div class="row"><button class="btn bad" data-g="0">Не знал (1)</button><button class="btn sec" data-g="1">С трудом (2)</button><button class="btn ok" data-g="2">Знал (3)</button></div>';
+    }
+    h(html);
+    $('#flip').onclick = function () { s.flipped = !s.flipped; renderCard(it, s); };
+    var fu = $('#fu'); if (fu) fu.onclick = function () { s.fu = true; renderCard(it, s); };
+    document.querySelectorAll('[data-g]').forEach(function (b) { b.onclick = function () { grade(it, s, i, +b.dataset.g); }; });
+  }
+  function grade(it, s, i, g) {
+    var key = it.id + ':' + i, x = S.cards[key] || { box: 0 };
+    x.box = g === 0 ? 1 : g === 1 ? Math.max(1, x.box) : Math.min(5, x.box + 1);
+    x.due = Date.now() + INTERVALS[x.box] * DAY - 36e5; S.cards[key] = x; save();
+    s.k++; s.flipped = false; s.fu = false; renderCard(it, s);
+  }
+
+  // ----- mock interview -----
+  var MK = null, TICK = null;
+  function viewMock(id) {
+    var it = byId(id); if (!it) return notFound();
+    touch(id);
+    clearInterval(TICK);
+    var runs = (S.mock[id] && S.mock[id].runs) || [];
+    h('<p><a href="#/block/' + it.block + '">← ' + block(it.block).name + '</a></p><h1>' + esc(it.title) + '</h1>' +
+      '<div class="panel">' + md(it.intro || '') + '<p class="muted">Вопросов: ' + it.questions.length + ' · ~' + it.minutes + ' мин. На каждый вопрос идёт таймер. После основного ответа интервьюер задаёт доп. вопросы по одному. В конце вы оцениваете себя по эталону.</p>' +
+      (runs.length ? '<p>Прошлые попытки: ' + runs.map(function (r) { return r.pct + '% (' + new Date(r.at).toLocaleDateString() + ')'; }).join(', ') + '</p>' : '') +
+      '<button class="btn" id="go">Начать интервью</button></div>');
+    $('#go').onclick = function () { MK = { it: it, i: 0, phase: 'answer', fu: 0, scores: [], notes: {} }; renderMock(); };
+  }
+  function renderMock() {
+    clearInterval(TICK);
+    var it = MK.it, Q = it.questions[MK.i];
+    var html = '<h1>' + esc(it.title) + '</h1><div class="row between"><span class="muted">Вопрос ' + (MK.i + 1) + ' из ' + it.questions.length + '</span><span class="timer" id="tm"></span></div>' +
+      '<div class="progress"><i style="width:' + Math.round(100 * MK.i / it.questions.length) + '%"></i></div>' +
+      '<div class="panel" style="margin-top:14px"><div class="label">Интервьюер</div>' + md(Q.q) + '</div>';
+    var fus = Q.followups || [];
+    for (var k = 0; k < MK.fu && k < fus.length; k++) html += '<div class="panel twist"><div class="label twist">Доп. вопрос ' + (k + 1) + '</div>' + md(fus[k].q) + (MK.phase === 'review' ? '<div class="fu">' + md(fus[k].a) + '</div>' : '') + '</div>';
+    if (MK.phase !== 'review') {
+      html += '<div class="label">Тезисы ответа (или отвечайте вслух)</div><textarea id="notes">' + esc(MK.notes[MK.i] || '') + '</textarea><div class="row" style="margin-top:10px">' +
+        (MK.fu < fus.length ? '<button class="btn" id="more">Ответил(а) → следующий доп. вопрос</button>' : '<button class="btn" id="rev">Ответил(а) → сравнить с эталоном</button>') + '</div>';
+    } else {
+      html += '<div class="panel answer"><div class="label ok">Что ожидает интервьюер</div>' + md(Q.expect) + '</div>' +
+        '<div class="panel"><div class="label">Самооценка</div><div class="row">' +
+        ['0 — не ответил', '1 — частично', '2 — хорошо', '3 — отлично, с trade-offs'].map(function (t, i) { return '<button class="btn sec" data-s="' + i + '">' + t + '</button>'; }).join('') + '</div></div>';
+    }
+    h(html);
+    var ta = $('#notes'); if (ta) ta.oninput = function () { MK.notes[MK.i] = ta.value; };
+    var more = $('#more'); if (more) more.onclick = function () { MK.fu++; renderMock(); };
+    var rv = $('#rev'); if (rv) rv.onclick = function () { MK.phase = 'review'; renderMock(); };
+    document.querySelectorAll('[data-s]').forEach(function (b) {
+      b.onclick = function () {
+        MK.scores[MK.i] = +b.dataset.s;
+        if (MK.i + 1 < it.questions.length) { MK.i++; MK.phase = 'answer'; MK.fu = 0; renderMock(); return; }
+        var pct = Math.round(100 * MK.scores.reduce(function (a, b) { return a + b; }, 0) / (3 * it.questions.length));
+        var r = S.mock[it.id] = S.mock[it.id] || { runs: [] }; r.runs.push({ pct: pct, at: Date.now() }); save();
+        h('<h1>' + esc(it.title) + '</h1><div class="panel"><div class="label ok">Итог интервью</div><div class="score">' + pct + '%</div><div class="md"><table><tr><th>Вопрос</th><th>Балл</th></tr>' +
+          it.questions.map(function (q, i) { return '<tr><td>' + inline(q.q.split('\n')[0].slice(0, 120)) + '</td><td>' + MK.scores[i] + ' / 3</td></tr>'; }).join('') + '</table></div>' + sourcesBox(it.sources) +
+          '<div class="row"><a class="btn" href="#/mock/' + it.id + '?r=' + Date.now() + '">Ещё раз</a><a class="btn ghost" href="#/block/' + it.block + '">К блоку</a></div></div>');
+      };
+    });
+    if (MK.phase === 'answer') {
+      var left = Q.sec || 180, tm = $('#tm');
+      var draw = function () { tm.textContent = (left < 0 ? '−' : '') + Math.floor(Math.abs(left) / 60) + ':' + ('0' + Math.abs(left) % 60).slice(-2); tm.className = 'timer' + (left <= 15 ? ' low' : ''); };
+      draw(); TICK = setInterval(function () { left--; if (!document.body.contains(tm)) return clearInterval(TICK); draw(); }, 1000);
+    }
+  }
+
+  // ----- diagrams, sources, search, settings -----
+  function viewDiagrams() {
+    var html = '<h1>Схемы (draw.io)</h1><p class="muted">Эталонные архитектуры к кейсам. SVG открывается в браузере, .drawio открывается в draw.io (app.diagrams.net или desktop) для правки.</p><div class="grid">';
+    A.diagrams.forEach(function (d) {
+      html += '<div class="card"><h3>' + esc(d.title) + '</h3><div class="muted small">' + esc(d.desc || '') + '</div><a href="diagrams/' + d.file + '.svg" target="_blank"><img loading="lazy" style="width:100%;margin-top:8px;background:#fff;border-radius:6px;border:1px solid var(--line)" src="diagrams/' + d.file + '.svg" alt=""></a>' +
+        '<div class="small"><a href="diagrams/' + d.file + '.drawio" download>Скачать .drawio</a>' + (d.caseId ? ' · <a href="#/case/' + d.caseId + '">К кейсу</a>' : '') + '</div></div>';
+    });
+    h(html + '</div>');
+  }
+  function viewSources() {
+    var keys = Object.keys(A.sources).sort(function (a, b) { return A.sources[a].title.localeCompare(A.sources[b].title); });
+    var html = '<h1>Источники</h1><p class="muted">Весь материал опирается на эти книги, стандарты и документацию. Если ответ в кейсе расходится с вашей практикой, проверяйте по первоисточнику.</p><div class="panel"><ul>';
+    keys.forEach(function (k) {
+      var s = A.sources[k], used = A.items.filter(function (i) { return (i.sources || []).indexOf(k) >= 0; }).length;
+      html += '<li style="margin:6px 0">' + (s.url ? '<a href="' + s.url + '" target="_blank" rel="noopener">' + esc(s.title) + '</a>' : '<b>' + esc(s.title) + '</b>') +
+        (s.author ? ' — ' + esc(s.author) : '') + (s.year ? ' (' + s.year + ')' : '') + (s.note ? '<div class="small muted">' + esc(s.note) + '</div>' : '') + (used ? '<span class="small muted"> · используется в ' + used + ' мат.</span>' : '') + '</li>';
+    });
+    h(html + '</ul></div>');
+  }
+  function textOf(it) {
+    var parts = [it.title, it.summary, it.context];
+    (it.stages || []).forEach(function (s) { parts.push(s.title, s.prompt, s.answer); (s.followups || []).forEach(function (f) { parts.push(f.q, f.a); }); });
+    (it.questions || []).forEach(function (q) { parts.push(q.q, q.explain, q.expect); (q.options || []).forEach(function (o) { parts.push(o); }); });
+    (it.cards || []).forEach(function (c) { parts.push(c.f, c.b); });
+    return parts.join(' \n ').toLowerCase();
+  }
+  function viewSearch(q) {
+    q = decodeURIComponent(q || '').trim();
+    var words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    var res = words.length ? A.items.filter(function (it) { var t = textOf(it); return words.every(function (w) { return t.indexOf(w) >= 0; }); }) : [];
+    h('<h1>Поиск: «' + esc(q) + '»</h1><p class="muted">Найдено: ' + res.length + '. Ищется по тексту кейсов, эталонов, вопросов и карточек.</p><div class="grid">' + res.map(itemCard).join('') + '</div>');
+    bindGo();
+  }
+  function viewSettings() {
+    h('<h1>Прогресс и данные</h1><div class="panel"><p>Прогресс (ответы в кейсах, баллы, карточки) хранится в <code>localStorage</code> этого браузера и этого адреса. ' +
+      'Файл, открытый с диска (file://), и сайт на GitHub Pages имеют <b>разный</b> прогресс. Переносите его экспортом и импортом.</p>' +
+      '<div class="row"><button class="btn" id="exp">Экспорт прогресса (JSON)</button><label class="btn sec">Импорт JSON<input type="file" id="imp" accept=".json,application/json" hidden></label><button class="btn bad" id="rst">Сбросить всё</button></div></div>' +
+      '<div class="panel"><h3 style="margin-top:0">Статистика</h3>' + statsTable() + '</div>');
+    $('#exp').onclick = function () {
+      var blob = new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' });
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'interview-academy-progress-' + new Date().toISOString().slice(0, 10) + '.json'; document.body.appendChild(a); a.click(); a.remove();
+    };
+    $('#imp').onchange = function (e) {
+      var f = e.target.files[0]; if (!f) return; var r = new FileReader();
+      r.onload = function () { try { var d = JSON.parse(r.result); if (typeof d !== 'object') throw new Error('не объект'); localStorage.setItem(KEY, JSON.stringify(d)); load(); toast('Прогресс импортирован'); viewSettings(); } catch (err) { toast('Ошибка импорта: ' + err.message); } };
+      r.readAsText(f);
+    };
+    $('#rst').onclick = function () { if (confirm('Удалить весь прогресс? Сначала лучше сделать экспорт.')) { localStorage.removeItem(KEY); load(); toast('Сброшено'); viewSettings(); } };
+  }
+  function statsTable() {
+    var r = '<div class="md"><table><tr><th>Блок</th><th>Кейсы</th><th>Квизы</th><th>Карточки</th><th>Моки</th></tr>';
+    BLOCKS.forEach(function (b) {
+      r += '<tr><td>' + b.icon + ' ' + b.name + '</td>' + TYPE_ORDER.slice(0).sort(function (a, c) { return ['case', 'quiz', 'deck', 'mock'].indexOf(a) - ['case', 'quiz', 'deck', 'mock'].indexOf(c); }).map(function (t) {
+        var its = A.items.filter(function (i) { return i.block === b.id && i.type === t; });
+        return '<td>' + its.filter(itemDone).length + ' / ' + its.length + '</td>';
+      }).join('') + '</tr>';
+    });
+    return r + '</table></div>';
+  }
+  function notFound() { h('<h1>Не найдено</h1><p><a href="#/">На главную</a></p>'); }
+
+  // ---------- router ----------
+  function route() {
+    clearInterval(TICK);
+    var hs = location.hash.replace(/^#\/?/, '').split('?')[0], p = hs.split('/');
+    document.querySelectorAll('header nav a').forEach(function (a) { a.classList.toggle('on', a.getAttribute('href') === '#/' + (p[0] || '')); });
+    switch (p[0]) {
+      case '': case undefined: return viewHome();
+      case 'block': return viewBlock(p[1]);
+      case 'case': return viewCase(p[1], p[2]);
+      case 'quiz': return viewQuiz(p[1]);
+      case 'deck': return viewDeck(p[1]);
+      case 'mock': return viewMock(p[1]);
+      case 'diagrams': return viewDiagrams();
+      case 'sources': return viewSources();
+      case 'search': return viewSearch(p.slice(1).join('/'));
+      case 'progress': return viewSettings();
+      default: return notFound();
+    }
+  }
+  document.addEventListener('click', function (e) {
+    if (e.target && e.target.id === 'restart') {
+      var id = location.hash.split('/')[2]; if (confirm('Стереть ответы и баллы по этому кейсу?')) { delete S.cases[id]; save(); location.hash = '#/case/' + id + '/0'; }
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (/INPUT|TEXTAREA/.test((e.target || {}).tagName)) return;
+    if (e.key === ' ' && $('#flip')) { e.preventDefault(); $('#flip').click(); }
+    if (/^[123]$/.test(e.key) && $('[data-g="' + (e.key - 1) + '"]')) $('[data-g="' + (e.key - 1) + '"]').click();
+    if (e.key === '/') { e.preventDefault(); $('#q').focus(); }
+  });
+
+  function init() {
+    load();
+    var th = localStorage.getItem('ia.theme') || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.dataset.theme = th;
+    $('#theme').onclick = function () { th = th === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = th; localStorage.setItem('ia.theme', th); };
+    $('#q').onkeydown = function (e) { if (e.key === 'Enter') location.hash = '#/search/' + encodeURIComponent(this.value); };
+    window.addEventListener('hashchange', route);
+    route();
+  }
+  A.BLOCKS = BLOCKS;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
