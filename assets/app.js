@@ -191,7 +191,7 @@
     TYPE_ORDER.forEach(function (t) {
       var x = its.filter(function (i) { return i.type === t; });
       if (!x.length) return;
-      html += '<h2>' + TYPES[t] + ' (' + x.length + ')</h2><div class="grid">' + x.map(itemCard).join('') + '</div>';
+      html += '<h2>' + ({ case: 'Кейсы', quiz: 'Квизы', deck: 'Карточки', mock: 'Мок-интервью' })[t] + ' (' + x.length + ')</h2><div class="grid">' + x.map(itemCard).join('') + '</div>';
     });
     if (!its.length) html += '<p class="muted">Нет материалов под выбранные фильтры.</p>';
     h(html); bindChips(); bindGo();
@@ -261,10 +261,11 @@
       '<div class="layout"><div class="stepper">' + steps + '</div><div>' + body + '</div></div>');
     document.querySelectorAll('[data-stage]').forEach(function (b) { b.onclick = function () { if (!b.disabled) location.hash = '#/case/' + id + '/' + b.dataset.stage; }; });
     var ta = $('#ans'), t;
-    if (ta) ta.oninput = function () { st.answers[cur] = ta.value; clearTimeout(t); t = setTimeout(function () { save(); $('#saved').textContent = 'Сохранено'; }, 400); };
+    if (ta) ta.oninput = function () { st.answers[cur] = ta.value; clearTimeout(t); t = setTimeout(function () { save(); var sv = $('#saved'); if (sv) sv.textContent = 'Сохранено'; }, 400); };
     var rv = $('#reveal');
     if (rv) rv.onclick = function () {
       if (st.revealed[cur]) return;
+      clearTimeout(t); st.answers[cur] = ta.value;
       if (!(st.answers[cur] || '').trim() && !confirm('Вы ничего не написали. Открыть эталон без попытки? (Лучше набросать хотя бы тезисы.)')) return;
       st.revealed[cur] = 1; save(); viewCase(id, cur);
     };

@@ -20,10 +20,10 @@ header.top{position:sticky;top:0;z-index:20;background:var(--panel);border-botto
 header.top .logo{font-weight:700;font-size:18px;color:var(--text);white-space:nowrap}
 header.top .logo span{color:var(--acc)}
 header.top nav{display:flex;gap:4px;flex-wrap:wrap}
-header.top nav a{padding:6px 10px;border-radius:8px;color:var(--muted);font-size:14px}
+header.top nav a{padding:6px 8px;white-space:nowrap;border-radius:8px;color:var(--muted);font-size:14px}
 header.top nav a.on,header.top nav a:hover{background:var(--acc2);color:var(--acc);text-decoration:none}
 header.top .sp{flex:1}
-header.top input[type=search]{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);min-width:180px}
+header.top input[type=search]{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);width:150px}
 .iconbtn{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:8px;padding:6px 10px}
 main{max-width:1100px;margin:0 auto;padding:20px 16px 80px}
 h1{font-size:26px;margin:4px 0 12px} h2{font-size:21px;margin:22px 0 10px} h3{font-size:17px;margin:16px 0 8px}
@@ -112,8 +112,10 @@ hr{border:0;border-top:1px solid var(--line);margin:18px 0}
   .layout{grid-template-columns:1fr}
   .stepper{position:static;flex-direction:row;overflow-x:auto;padding-bottom:4px}
   .step{min-width:150px}
-  header.top input[type=search]{min-width:0;flex:1}
-  header.top nav{width:100%;overflow-x:auto;flex-wrap:nowrap}
+  header.top input[type=search]{width:auto;min-width:0;flex:1}
+  header.top .sp{display:none}
+  header.top nav{width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;order:5}
+  header.top nav::-webkit-scrollbar{display:none}
   h1{font-size:22px}
   main{padding:14px 10px 60px}
   .panel{padding:14px}
