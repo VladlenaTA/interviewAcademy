@@ -28,7 +28,7 @@
       | **События** | Sprint (до 1 месяца, обычно 2 недели) · Sprint Planning · Daily Scrum (15 минут) · Sprint Review (показ инкремента) · Sprint Retrospective (улучшение процесса) |
       | **Артефакты и обязательства** | Product Backlog → **Product Goal**; Sprint Backlog → **Sprint Goal**; Increment → **Definition of Done** |
 
-      В Scrum Guide 2020 нет роли «аналитик» и нет «грумминга» как события: **refinement** (уточнение бэклога) — постоянная активность, обычно до 10% ёмкости. Именно там живёт аналитик.
+      В Scrum Guide 2020 нет роли «аналитик» и нет «грумминга» как события: **refinement** (уточнение бэклога) — постоянная активность. В Scrum Guide 2017 была оценка «обычно не больше 10% ёмкости», в редакции 2020 цифры нет. Именно там живёт аналитик.
   - title: Kanban
     body: |
       - Визуализация потока работ (доска со столбцами-этапами).
@@ -47,7 +47,7 @@
       | Тестирование | Тест-сценарии по критериям, приёмка, разбор дефектов «баг или фича» |
       | После релиза | Метрики, обратная связь, документация as-built |
 
-      Метрики эффективности поставки — **DORA**: частота деплоя, lead time изменений, доля неудачных изменений, время восстановления.
+      Метрики эффективности поставки — **DORA**: частота деплоя, lead time изменений, доля неудачных изменений (change failure rate), время восстановления после неудачного деплоя (с 2023 года называется failed deployment recovery time). В отчёте DORA 2024 добавлен rework rate.
   checks:
   - q: Назовите роли, события и артефакты Scrum. Есть ли в Scrum роль аналитика?
     a: Роли — Product Owner, Scrum Master, Developers. События — Sprint, Planning, Daily, Review, Retrospective. Артефакты — Product Backlog, Sprint Backlog, Increment (с обязательствами Product Goal, Sprint Goal, Definition of Done). Отдельной роли аналитика нет: аналитик входит в Developers.
@@ -549,7 +549,7 @@
   - {f: "Роли Scrum", b: "Product Owner, Scrum Master, Developers."}
   - {f: "События Scrum", b: "Sprint, Sprint Planning, Daily Scrum, Sprint Review, Sprint Retrospective."}
   - {f: "Артефакты Scrum и обязательства", b: "Product Backlog → Product Goal; Sprint Backlog → Sprint Goal; Increment → Definition of Done."}
-  - {f: "Refinement", b: "Постоянное уточнение бэклога — детализация, оценка, разбиение. Не событие Scrum, обычно до 10% ёмкости."}
+  - {f: "Refinement", b: "Постоянное уточнение бэклога — детализация, оценка, разбиение. Не событие Scrum. «До 10% ёмкости» — формулировка Scrum Guide 2017, в 2020 её убрали."}
   - {f: "Lead time vs cycle time", b: "От запроса до поставки vs от начала работы до готовности."}
   - {f: "INVEST", b: "Independent, Negotiable, Valuable, Estimable, Small, Testable."}
   - {f: "DEEP бэклог", b: "Detailed appropriately, Estimated, Emergent, Prioritized."}

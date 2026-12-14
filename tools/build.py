@@ -48,6 +48,11 @@ def validate_task(tk, where):
     if t == 'classify':
         for x in tk.get('items') or []:
             if isinstance(x.get('b'), str) and x['b'].strip().isdigit(): x['b'] = int(x['b'])
+    for k in ('blocks', 'items'):
+        for b in tk.get(k) or []:
+            bs = b if isinstance(b, str) else (b.get('t') if isinstance(b, dict) else '')
+            if isinstance(bs, str) and bs.count('(') != bs.count(')'):
+                err.append(f'{where}: «{bs}» — похоже, запятая разрезала элемент (возьмите в кавычки)')
     if t == 'choice':
         if not tk.get('options') or not any(o.get('ok') for o in tk['options']): err.append(f'{where}: choice без верного варианта')
     elif t == 'order':
@@ -142,6 +147,31 @@ def quote_plain(text):
         out.append(line)
     return '\n'.join(out)
 
+def _first_sentence(text):
+    t = re.sub(r'~~~.*?~~~', ' ', text or '', flags=re.S)
+    t = '\n'.join(l for l in t.split('\n') if not l.strip().startswith('|'))
+    t = re.sub(r'[*_`>#]', '', t)
+    t = re.sub(r'^\s*(?:[-•]|\d+[.)])\s*', '', t, flags=re.M)
+    t = re.sub(r'\s+', ' ', t).strip()
+    sents = re.findall(r'.+?[.!?](?=\s|$)', t)
+    out = ''
+    for x in sents:
+        if len(out) + len(x) > 420 and out: break
+        out += x
+        if len(out) > 160: break
+    return (out or t[:220]).strip()
+
+def make_memo(it):
+    # Памятка: по одной ключевой мысли на раздел (первое предложение теории или текста раздела)
+    out = []
+    for sec in it.get('sections') or []:
+        title = sec.get('title', '')
+        if sec.get('kind') == 'example' or title.startswith(('Пример из практики', 'Иллюстрация')): continue
+        point = _first_sentence(sec.get('theory') or sec.get('body') or '')
+        terms = [x.strip() for x in dict.fromkeys(re.findall(r'\*\*([^*]{2,40})\*\*', sec.get('body') or '')) if ':' not in x and len(x.strip()) > 2 and not x.strip()[0].islower()][:6]
+        if point: out.append({'t': title, 'p': point, 'k': terms})
+    return out
+
 def main():
     srcjs = (DATA / 'sources.js').read_text(encoding='utf-8')
     sources = set(re.findall(r'^\s{2}([a-z0-9]+):\s*\{', srcjs, re.M))
@@ -157,6 +187,7 @@ def main():
             apply_tasks(it, tasks, errors)
             apply_extras(it, extras, errors)
             apply_depth(it, depth, errors)
+            if it.get('type') == 'lesson' and not it.get('memo'): it['memo'] = make_memo(it)
             if it.get('type') == 'lesson' and it.get('block') != 'me':
                 for i, sec in enumerate(it.get('sections') or []):
                     if sec.get('kind') == 'example' or sec.get('title', '').startswith(('Пример из практики', 'Иллюстрация')): continue

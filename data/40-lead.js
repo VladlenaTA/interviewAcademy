@@ -360,7 +360,7 @@ ACADEMY.add([
    },
    {
     "f": "DORA-метрики",
-    "b": "Deployment frequency, lead time for changes, change failure rate, time to restore service (Accelerate — Forsgren, Humble, Kim)."
+    "b": "Deployment frequency, lead time for changes, change failure rate, failed deployment recovery time (раньше time to restore service; Accelerate — Forsgren, Humble, Kim). С 2024 года DORA добавила rework rate."
    },
    {
     "f": "Типы команд (Team Topologies)",

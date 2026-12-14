@@ -32,6 +32,7 @@
   function load() {
     try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
     S.cases = S.cases || {}; S.lessons = S.lessons || {}; S.quiz = S.quiz || {}; S.cards = S.cards || {}; S.mock = S.mock || {};
+    S.read = S.read || {}; S.pos = S.pos || {}; S.rev = S.rev || {};
     S.recent = S.recent || []; S.filters = S.filters || { role: '', domain: '' };
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Не удалось сохранить прогресс: ' + e.message); } }
@@ -133,12 +134,40 @@
     return false;
   }
   function itemPct(it) {
-    if (it.type === 'lesson') { var l = S.lessons[it.id]; if (!l) return 0; if (l.done) return 100; return Math.round(100 * Object.keys(l.open || {}).length / Math.max(1, (it.checks || []).length)); }
+    if (it.type === 'lesson') { var lp = lessonParts(it); return lp.done ? 100 : lp.pct; }
     if (it.type === 'case') { var c = S.cases[it.id]; if (!c) return 0; if (c.done) return 100; return Math.round(100 * Object.keys(c.revealed || {}).length / it.stages.length); }
     if (it.type === 'quiz') { var q = S.quiz[it.id]; return q ? q.best : 0; }
     if (it.type === 'mock') { var m = S.mock[it.id]; return m && m.runs && m.runs.length ? m.runs[m.runs.length - 1].pct : 0; }
     if (it.type === 'deck') { var n = 0; it.cards.forEach(function (c, i) { var s = S.cards[it.id + ':' + i]; if (s) n += Math.min(s.box, 3); }); return Math.round(100 * n / (3 * it.cards.length)); }
     return 0;
+  }
+  // Прогресс урока: прочитанные разделы (60%), практика (20%), «Проверь себя» (20%)
+  function lessonParts(it) {
+    var l = S.lessons[it.id] || {}, rd = S.read[it.id] || {}, secs = (it.sections || []).length, tk = it.tasks || [], ch = it.checks || [];
+    var r = 0; for (var i = 0; i < secs; i++) if (rd[i]) r++;
+    var td = tk.filter(function (x, i) { return l.tk && l.tk[i] && l.tk[i].done; }).length;
+    var co = ch.filter(function (x, i) { return l.open && l.open[i]; }).length;
+    var parts = [[r, secs, 60], [td, tk.length, 20], [co, ch.length, 20]].filter(function (x) { return x[1] > 0; });
+    var wsum = parts.reduce(function (a, x) { return a + x[2]; }, 0) || 1;
+    var pct = Math.round(parts.reduce(function (a, x) { return a + x[2] * x[0] / x[1]; }, 0) / wsum * 100);
+    return { read: r, secs: secs, tdone: td, tasks: tk.length, copen: co, checks: ch.length, pct: pct, done: !!l.done };
+  }
+  function blockPct(its) { if (!its.length) return 0; return Math.round(its.reduce(function (a, i) { return a + itemPct(i); }, 0) / its.length); }
+  var DAY = 864e5, REV_STEPS = [1, 3, 7, 14, 30, 60];
+  function revSchedule(id, now) { var r = S.rev[id]; if (!r) { S.rev[id] = { n: 0, next: now + DAY, last: now }; save(); } }
+  function revDue() { var now = Date.now(); return Object.keys(S.rev).filter(function (id) { return byId(id) && S.rev[id].next <= now; }); }
+  function fmtDays(ms) { var d = Math.round(ms / DAY); if (d <= 0) return 'сегодня'; if (d === 1) return 'завтра'; return 'через ' + d + ' дн.'; }
+  function memoBox(it, open) {
+    var m = it.memo || []; if (!m.length) return '';
+    return '<details class="memo"' + (open ? ' open' : '') + '><summary>📌 Памятка: главное из урока за 2 минуты</summary><ol>' + m.map(function (x) {
+      return '<li><b>' + esc(x.t) + '.</b> ' + inline(x.p) + (x.k && x.k.length ? '<div class="small muted">Термины: ' + x.k.map(esc).join(' · ') + '</div>' : '') + '</li>';
+    }).join('') + '</ol></details>';
+  }
+  function resumeLink(id) {
+    var it = byId(id); if (!it) return null; var p = S.pos[id] || {};
+    if (it.type === 'lesson') { var sec = (it.sections || [])[p.sec]; return { href: '#/lesson/' + id + (p.sec ? '?sec=' + p.sec : ''), where: sec ? 'раздел ' + (p.sec + 1) + ' из ' + it.sections.length + ': «' + sec.title + '»' : 'начало урока' }; }
+    if (it.type === 'case') { var st = it.stages[p.stage]; return { href: '#/case/' + id + (p.stage != null ? '/' + p.stage : ''), where: st ? 'этап ' + (p.stage + 1) + ' из ' + it.stages.length + ': «' + st.title + '»' : 'начало кейса' }; }
+    return { href: '#/' + it.type + '/' + id, where: '' };
   }
   function itemCard(it) {
     var meta = [];
@@ -157,7 +186,7 @@
       (itemDone(it) ? '<span class="tag done">✓ пройдено</span>' : '') + '</div>' +
       '<h3>' + esc(it.title) + '</h3><div class="muted small">' + esc(it.summary || '') + '</div>' +
       '<div class="muted small" style="margin-top:6px">' + meta.join(' · ') + '</div>' +
-      '<div class="progress"><i style="width:' + pct + '%"></i></div></div>';
+      '<div class="progress"><i style="width:' + pct + '%"></i></div><div class="small muted pct">' + pct + '%</div></div>';
   }
   function bindGo() { document.querySelectorAll('[data-go]').forEach(function (e) { e.onclick = function () { location.hash = e.dataset.go; }; }); }
 
@@ -168,7 +197,16 @@
       '<p class="muted">Всё многоступенчатое: базовая задача → ваш ответ → эталон и рубрика → усложнение от интервьюера → следующий этап. ' +
       'Прогресс хранится в этом браузере. Пройдено: <b>' + done + '</b> из ' + total.length + '.</p>' + filterChips();
     var rec = S.recent.map(byId).filter(Boolean);
-    if (rec.length) html += '<h2>Продолжить</h2><div class="grid">' + rec.slice(0, 3).map(itemCard).join('') + '</div>';
+    var lastOpen = rec.filter(function (i) { return !itemDone(i); })[0] || rec[0];
+    if (lastOpen) {
+      var rl = resumeLink(lastOpen.id), lp = itemPct(lastOpen);
+      html += '<div class="panel resume"><div class="label">Где вы остановились</div><h3 style="margin:4px 0">' + esc(lastOpen.title) + '</h3>' +
+        '<div class="muted small">' + TYPES[lastOpen.type] + (rl.where ? ' · ' + esc(rl.where) : '') + ' · выполнено ' + lp + '%</div>' +
+        '<div class="progress"><i style="width:' + lp + '%"></i></div><div class="row" style="margin-top:10px"><a class="btn" href="' + rl.href + '">Продолжить с этого места →</a></div></div>';
+    }
+    var due = revDue();
+    if (due.length) html += '<div class="panel remind"><b>🔔 Пора повторить: ' + due.length + ' ' + (due.length === 1 ? 'урок' : 'урока(ов)') + '.</b> Памятки по пройденному займут несколько минут. <a class="btn sec" href="#/review">Открыть повторение</a></div>';
+    if (rec.length > 1) html += '<h2>Недавние</h2><div class="grid">' + rec.slice(0, 3).map(itemCard).join('') + '</div>';
     html += '<h2>Блоки</h2><div class="grid">';
     BLOCKS.forEach(function (b) {
       var its = A.items.filter(function (i) { return i.block === b.id && matches(i); });
@@ -178,7 +216,7 @@
       html += '<div class="card link" data-go="#/block/' + b.id + '"><div class="blockbar" style="background:var(--b-' + b.id + ')"></div>' +
         '<h3>' + b.icon + ' ' + b.name + '</h3><div class="muted small">' + b.desc + '</div><div class="tags">' +
         TYPE_ORDER.filter(function (t) { return cnt[t]; }).map(function (t) { return '<span class="tag t-' + t + '">' + TYPES[t] + ': ' + cnt[t] + '</span>'; }).join('') +
-        '</div><div class="progress"><i style="width:' + Math.round(100 * d / its.length) + '%"></i></div></div>';
+        '</div><div class="progress"><i style="width:' + blockPct(its) + '%"></i></div><div class="small muted pct">' + blockPct(its) + '% · пройдено ' + d + ' из ' + its.length + '</div></div>';
     });
     html += '</div><h2>Как готовиться</h2><div class="panel">' + md(
       '1. **Кейсы**: отвечайте письменно или вслух с таймером, только потом открывайте эталон. Отмечайте пункты рубрики честно.\n' +
@@ -193,7 +231,9 @@
   function viewBlock(id) {
     var b = block(id);
     var its = A.items.filter(function (i) { return i.block === id && matches(i); });
-    var html = '<p><a href="#/">← Все блоки</a></p><h1>' + b.icon + ' ' + b.name + '</h1><p class="muted">' + (b.desc || '') + '</p>' + filterChips();
+    var bp = blockPct(its), bd = its.filter(itemDone).length;
+    var html = '<p><a href="#/">← Все блоки</a></p><h1>' + b.icon + ' ' + b.name + '</h1><p class="muted">' + (b.desc || '') + '</p>' +
+      '<div class="panel"><div class="row"><b>Прогресс блока: ' + bp + '%</b><span class="muted small">пройдено ' + bd + ' из ' + its.length + ' материалов</span></div><div class="progress big"><i style="width:' + bp + '%"></i></div></div>' + filterChips();
     TYPE_ORDER.forEach(function (t) {
       var x = its.filter(function (i) { return i.type === t; });
       if (!x.length) return;
@@ -349,6 +389,7 @@
     var max = 0; for (var k in st.revealed) max = Math.max(max, +k + 1);
     var cur = stageParam != null ? +stageParam : (st.done ? it.stages.length : Math.min(max, it.stages.length - 1));
     if (cur > max) cur = max; // нельзя перепрыгнуть
+    if (cur < it.stages.length) { S.pos[id] = { stage: cur, t: Date.now() }; save(); }
     var steps = it.stages.map(function (s, i) {
       var cls = 'step' + (i === cur ? ' on' : '') + (st.revealed[i] ? ' ok' : '') + (i > max ? ' locked' : '');
       return '<button class="' + cls + '" data-stage="' + i + '"' + (i > max ? ' disabled' : '') + '><span class="n">' + (i + 1) + '</span><span>' + esc(s.title) + '</span></button>';
@@ -441,11 +482,15 @@
     touch(id);
     var st = S.lessons[id] = S.lessons[id] || { open: {}, fu: {}, ans: {} };
     var secs = it.sections || [], checks = it.checks || [], ltasks = it.tasks || [];
+    var rd = S.read[id] = S.read[id] || {}, lp = lessonParts(it), pos = S.pos[id] || {};
     var html = '<p><a href="#/block/' + it.block + '">← ' + block(it.block).name + '</a></p><h1>' + esc(it.title) + '</h1>' +
       '<div class="tags"><span class="tag t-lesson">Урок</span>' + (it.time ? '<span class="tag">~' + it.time + ' мин</span>' : '') + (it.level ? '<span class="tag">' + esc(it.level) + '</span>' : '') + '</div>' +
       (it.summary ? '<p class="muted">' + esc(it.summary) + '</p>' : '');
+    html += '<div class="lbar" id="lbar"><div class="row"><b id="lpct">' + lp.pct + '%</b><span class="muted small" id="lmeta">прочитано разделов ' + lp.read + ' из ' + lp.secs + (lp.tasks ? ' · практика ' + lp.tdone + '/' + lp.tasks : '') + (lp.checks ? ' · «Проверь себя» ' + lp.copen + '/' + lp.checks : '') + '</span></div><div class="progress"><i id="lprog" style="width:' + lp.pct + '%"></i></div></div>';
+    if (pos.sec > 0 && !st.done && !viewLesson.keep && !/[?&]sec=/.test(location.hash)) html += '<div class="panel resume"><b>Вы остановились на разделе ' + (pos.sec + 1) + ': «' + esc((secs[pos.sec] || {}).title || '') + '».</b> <button class="btn" id="goresume">Продолжить с этого места</button></div>';
+    html += memoBox(it, st.done);
     if (secs.length > 2) html += '<div class="panel"><div class="label">Содержание</div><ol>' + secs.map(function (x, i) { return '<li><a href="javascript:void(0)" data-sec="' + i + '">' + esc(x.title) + '</a></li>'; }).join('') + (ltasks.length ? '<li><a href="javascript:void(0)" data-sec="practice">Практика</a></li>' : '') + '<li><a href="javascript:void(0)" data-sec="checks">Проверь себя</a></li></ol></div>';
-    secs.forEach(function (x, i) { html += '<div class="panel" id="sec-' + i + '"><h2 style="margin-top:0">' + (i + 1) + '. ' + esc(x.title) + '</h2>' + md(x.body) + (x.theory ? md(x.theory) : '') + examplesBox(x.examples) + diagramsBox(x.diagrams, true) + '</div>'; });
+    secs.forEach(function (x, i) { html += '<div class="panel lsec' + (rd[i] ? ' isread' : '') + '" id="sec-' + i + '" data-si="' + i + '"><h2 style="margin-top:0">' + (i + 1) + '. ' + esc(x.title) + (rd[i] ? ' <span class="tag done small">прочитано</span>' : '') + '</h2>' + md(x.body) + (x.theory ? md(x.theory) : '') + examplesBox(x.examples) + diagramsBox(x.diagrams, true) + '</div>'; });
     st.tk = st.tk || {};
     if (ltasks.length) {
       html += '<h2 id="sec-practice">Практика</h2><p class="muted small">Задания проверяются автоматически. Ответ хранится в курсе, проверка идёт прямо в браузере.</p>';
@@ -471,17 +516,80 @@
     }
     var allOpen = checks.every(function (c, i) { return st.open[i]; }) && ltasks.every(function (tk, i) { return st.tk[i] && st.tk[i].done; });
     if (allOpen && !st.done) { st.done = 1; save(); }
+    if (st.done) revSchedule(id, Date.now());
     html += sourcesBox(it.sources) + '<div class="row" style="margin-top:14px">' + (st.done ? '<span class="tag done">✓ урок пройден</span>' : '<span class="muted small">Урок засчитывается, когда выполнена практика и открыты все ответы «Проверь себя».</span>') +
       (it.next ? '<a class="btn" href="#/' + it.next + '">Дальше →</a>' : '') + '</div>';
     var y = window.scrollY;
     h(html);
     if (viewLesson.keep) { window.scrollTo(0, y); viewLesson.keep = false; }
+    else { var mq = /[?&]sec=(\d+)/.exec(location.hash); if (mq) { var el0 = document.getElementById('sec-' + mq[1]); if (el0) el0.scrollIntoView(); } }
+    if ($('#goresume')) $('#goresume').onclick = function () { var el = document.getElementById('sec-' + pos.sec); if (el) el.scrollIntoView({ behavior: 'smooth' }); this.parentNode.remove(); };
+    trackLesson(it);
     document.querySelectorAll('[data-sec]').forEach(function (a) { a.onclick = function () { var el = document.getElementById('sec-' + a.dataset.sec); if (el) el.scrollIntoView({ behavior: 'smooth' }); }; });
     document.querySelectorAll('[data-lt]').forEach(function (box) { var i = +box.dataset.lt; taskBind(box, ltasks[i], st.tk[i], function () { save(); viewLesson.keep = true; viewLesson(id); }, function () { save(); viewLesson.keep = true; viewLesson(id); }); });
     document.querySelectorAll('.lans').forEach(function (t) { t.oninput = function () { st.ans[t.dataset.i] = t.value; save(); }; });
     document.querySelectorAll('[data-open]').forEach(function (b) { b.onclick = function () { st.open[b.dataset.open] = 1; save(); viewLesson.keep = true; viewLesson(id); }; });
     document.querySelectorAll('[data-lfu]').forEach(function (b) { b.onclick = function () { st.fu[b.dataset.lfu] = 1; save(); viewLesson.keep = true; viewLesson(id); }; });
   }
+
+  // Отмечаем раздел прочитанным, когда его конец показался на экране; запоминаем, где остановились
+  var LOBS = null, LSCROLL = null;
+  function trackLesson(it) {
+    var id = it.id, rd = S.read[id];
+    if (LOBS) LOBS.disconnect();
+    if (LSCROLL) window.removeEventListener('scroll', LSCROLL);
+    var secsEl = Array.prototype.slice.call(document.querySelectorAll('.lsec'));
+    function refreshBar() {
+      var lp = lessonParts(it); if (!$('#lpct')) return;
+      $('#lpct').textContent = lp.pct + '%'; $('#lprog').style.width = lp.pct + '%';
+      $('#lmeta').textContent = 'прочитано разделов ' + lp.read + ' из ' + lp.secs + (lp.tasks ? ' · практика ' + lp.tdone + '/' + lp.tasks : '') + (lp.checks ? ' · «Проверь себя» ' + lp.copen + '/' + lp.checks : '');
+    }
+    var hd = $('header.top'), lb = $('#lbar'); if (hd && lb) lb.style.top = hd.offsetHeight + 'px';
+    var tmr = null;
+    LSCROLL = function () {
+      if (location.hash.indexOf('#/lesson/' + id) !== 0) return;
+      clearTimeout(tmr); tmr = setTimeout(function () {
+        // раздел прочитан, когда вы долистали до его конца
+        var ch = false;
+        secsEl.forEach(function (sec, i) { if (!rd[i] && sec.getBoundingClientRect().bottom < window.innerHeight) { rd[i] = Date.now(); sec.classList.add('isread'); ch = true; } });
+        if (ch) refreshBar();
+        var cur = 0; secsEl.forEach(function (sec, i) { if (sec.getBoundingClientRect().top < window.innerHeight * 0.35) cur = i; });
+        S.pos[id] = { sec: cur, t: Date.now() }; save();
+      }, 400);
+    };
+    window.addEventListener('scroll', LSCROLL, { passive: true });
+  }
+
+  // ----- повторение: памятки по пройденному с интервалами 1-3-7-14-30-60 дней -----
+  function viewReview() {
+    var now = Date.now(), ids = A.items.filter(function (i) { return i.type === 'lesson'; });
+    var due = [], soon = [], started = [];
+    ids.forEach(function (it) {
+      var r = S.rev[it.id];
+      if (r) (r.next <= now ? due : soon).push(it);
+      else if (itemPct(it) > 0) started.push(it);
+    });
+    soon.sort(function (a, b) { return S.rev[a.id].next - S.rev[b.id].next; });
+    function card(it, kind) {
+      var r = S.rev[it.id], p = itemPct(it);
+      return '<div class="panel"><div class="row"><h3 style="margin:0">' + esc(it.title) + '</h3><span class="tag">' + block(it.block).name + '</span>' +
+        (r ? '<span class="tag">повторений: ' + r.n + '</span>' : '<span class="tag">выполнено ' + p + '%</span>') + '</div>' +
+        memoBox(it, kind === 'due') + '<div class="row" style="margin-top:8px">' +
+        (kind === 'due' ? '<button class="btn" data-rev="' + it.id + '">Повторила ✓</button>' : '') +
+        (r && kind !== 'due' ? '<span class="muted small">Следующее повторение ' + fmtDays(r.next - now) + '</span>' : '') +
+        '<a class="btn sec" href="#/lesson/' + it.id + '">Открыть урок</a></div></div>';
+    }
+    var html = '<h1>Повторение</h1><p class="muted">Памятки по урокам, которые вы уже проходили. После завершения урока памятка возвращается через 1, 3, 7, 14, 30 и 60 дней: так материал переходит в долговременную память. Нажмите «Повторила», когда перечитаете памятку и сможете своими словами объяснить каждый пункт.</p>';
+    html += '<h2>Пора повторить (' + due.length + ')</h2>' + (due.length ? due.map(function (i) { return card(i, 'due'); }).join('') : '<p class="muted">На сегодня всё повторено.</p>');
+    if (started.length) html += '<h2>Начатые уроки (' + started.length + ')</h2>' + started.map(function (i) { return card(i, 'started'); }).join('');
+    if (soon.length) html += '<h2>По расписанию (' + soon.length + ')</h2>' + soon.map(function (i) { return card(i, 'soon'); }).join('');
+    if (!due.length && !soon.length && !started.length) html += '<p class="muted">Пока нет пройденных уроков. Памятки появятся здесь, как только вы начнёте уроки.</p>';
+    h(html);
+    document.querySelectorAll('[data-rev]').forEach(function (b) { b.onclick = function () {
+      var r = S.rev[b.dataset.rev]; r.n = Math.min(r.n + 1, REV_STEPS.length - 1); r.last = Date.now(); r.next = Date.now() + REV_STEPS[r.n] * DAY; save(); toast('Отлично! Следующее повторение ' + fmtDays(r.next - Date.now())); viewReview(); updateBadge();
+    }; });
+  }
+  function updateBadge() { var a = $('#revlink'); if (!a) return; var n = revDue().length; a.innerHTML = 'Повторение' + (n ? ' <span class="badge">' + n + '</span>' : ''); }
 
   // ----- quiz -----
   var QZ = {};
@@ -708,6 +816,7 @@
       case 'sources': return viewSources();
       case 'search': return viewSearch(p.slice(1).join('/'));
       case 'progress': return viewSettings();
+      case 'review': return viewReview();
       default: return notFound();
     }
   }
@@ -730,7 +839,8 @@
     $('#theme').onclick = function () { th = th === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = th; localStorage.setItem('ia.theme', th); };
     $('#q').onkeydown = function (e) { if (e.key === 'Enter') location.hash = '#/search/' + encodeURIComponent(this.value); };
     window.addEventListener('hashchange', route);
-    route();
+    route(); updateBadge();
+    window.addEventListener('hashchange', updateBadge);
   }
   A.BLOCKS = BLOCKS;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

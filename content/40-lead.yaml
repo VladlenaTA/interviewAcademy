@@ -182,7 +182,7 @@
   - f: RACI
     b: Responsible (делает), Accountable (отвечает, один), Consulted (консультирует), Informed (информируется). Снимает конфликты ролей.
   - f: DORA-метрики
-    b: Deployment frequency, lead time for changes, change failure rate, time to restore service (Accelerate — Forsgren, Humble, Kim).
+    b: Deployment frequency, lead time for changes, change failure rate, failed deployment recovery time (раньше time to restore service; Accelerate — Forsgren, Humble, Kim). С 2024 года DORA добавила rework rate.
   - f: Типы команд (Team Topologies)
     b: Stream-aligned, platform, enabling, complicated-subsystem. Режимы взаимодействия — collaboration, X-as-a-Service, facilitating.
   - f: Disagree and commit

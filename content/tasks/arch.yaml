@@ -153,7 +153,7 @@ arch-pos:
   0:
     type: assemble
     q: Соберите целевую архитектуру кассового контура.
-    blocks: [Касса (локальная БД + ФН), Сервер магазина, Store-and-forward очередь, Центр (мастер-данные дельтами), Ingestion продаж (API → Kafka), Касса ходит в центр на каждую продажу, Центральная БД, доступная кассам напрямую]
+    blocks: [Касса (локальная БД + ФН), Сервер магазина, Store-and-forward очередь, Центр (мастер-данные дельтами), Ingestion продаж (API → Kafka), Касса ходит в центр на каждую продажу, Центральная БД с прямым доступом касс]
     slots:
     - id: pos
       label: Продаёт автономно
@@ -232,7 +232,7 @@ arch-notify:
   1:
     type: assemble
     q: Соберите платформу уведомлений. OTP не должен страдать от маркетинга.
-    blocks: [Notify API (idempotency), Очередь critical, Очередь transactional, Очередь marketing, Воркеры (дедуп, quiet hours, fallback), Адаптеры провайдеров, Одна общая очередь на всё, Синхронная отправка из продукта в SMS]
+    blocks: ["Notify API (idempotency)", "Очередь critical", "Очередь transactional", "Очередь marketing", "Воркеры (дедуп, quiet hours, fallback)", "Адаптеры провайдеров", "Одна общая очередь на всё", "Синхронная отправка из продукта в SMS"]
     slots:
     - id: api
       label: Приём от продуктов
@@ -248,7 +248,7 @@ arch-notify:
       ok: [Очередь marketing]
     - id: w
       label: Обработка
-      ok: [Воркеры (дедуп, quiet hours, fallback)]
+      ok: ["Воркеры (дедуп, quiet hours, fallback)"]
     - id: p
       label: SMS, push, e-mail
       ok: [Адаптеры провайдеров]
