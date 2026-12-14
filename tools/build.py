@@ -119,6 +119,14 @@ def apply_depth(it, depth, errors):
         if patch.get('diagrams'): sec['diagrams'] = list(dict.fromkeys((sec.get('diagrams') or []) + patch['diagrams']))
         if patch.get('visual'): sec['visual'] = patch['visual']
 
+# Общеизвестные сокращения и слова капсом, которым не нужна подсказка
+GL_KNOWN = '''API HTTP HTTPS AI БД POST GET PUT PATCH DELETE HEAD OPTIONS IP JSON XML ID REST SQL TCP UDP URL QA PO RFC ISO IEC IEEE
+ФЗ РФ ПО ИТ IT UI HR KPI CI CD PDF ОС ГБ КБ SMS QR STAR ТЗ ГОСТ ФИО НДС CRM ERP SDK HTML UTC UUID AWS GPU ML DNS TLS OSI
+SELECT WHERE BY JOIN FROM UPDATE HAVING AND ORDER GROUP NULL LEFT INNER OVER COUNT SUM SET LIMIT DESC INSERT AS FULL ON FOR OR NOT
+UNKNOWN PAID EXPIRED NEW FAILED SENT DONE OPEN CREATED ДАННЫХ НЕ НЕТ ТРЕБУЕТ ПРОВЕРК OK SA RUB DEEP CROSS ACK SYN L4 L7 WS SP
+LLM01 LLM02 LLM05 LLM06 LLM07 LLM08 LLM09 LLM10 XA XOR DLR SEI NIST RMF BABOK SBI DACI RASCI RAPID SDLC ФТ ИБ DDIA DDD CRUD AVG
+EXPLAIN P0 P3 DR UAT TCO ДЦ ICMP FTP RANK LAG EXISTS E2E AP SRS SSO NAT PIN QUIC XSS ER СУБД DSS PCI ROW NUMBER'''
+
 def load_angles():
     """content/angles/*.yaml: id урока → номер раздела → why/ask/mistake («Почему так / Как спросят / Типичная ошибка»)."""
     res = {}
@@ -244,6 +252,26 @@ def main():
     idx.write_text(html, encoding='utf-8')
     for k in sorted(stats): print(f'{k[0]:12} {k[1]:6} {stats[k]}')
     print('Всего материалов:', sum(stats.values()))
+    # Глоссарий: content/glossary/*.yaml -> data/glossary.js
+    gl = []
+    for f in sorted((CONTENT / 'glossary').glob('*.yaml')) if (CONTENT / 'glossary').exists() else []:
+        gl += yaml.safe_load(f.read_text(encoding='utf-8')) or []
+    seen_t = set()
+    for g in gl:
+        if not g.get('t') or not g.get('d'): errors.append(f'glossary: нет t или d: {g}')
+        for form in [g.get('t')] + (g.get('aka') or []):
+            if form in seen_t: errors.append(f'glossary: дубликат {form}')
+            seen_t.add(form)
+    (DATA / 'glossary.js').write_text('/* СГЕНЕРИРОВАНО из content/glossary (python3 tools/build.py). */\nACADEMY.glossary = ' + json.dumps(gl, ensure_ascii=False, indent=0) + ';\n', encoding='utf-8')
+    # Аббревиатуры, которые встречаются часто, но не объяснены в глоссарии (подсказка, не ошибка)
+    if gl:
+        alltext = '\n'.join(p.read_text(encoding='utf-8') for p in list(CONTENT.glob('*.yaml')) + list(CONTENT.glob('*/*.yaml')) if 'glossary' not in str(p) and 'private' not in str(p))
+        alltext = re.sub(r'~~~.*?~~~', ' ', alltext, flags=re.S)
+        cnt = {}
+        for a in re.findall(r'(?<![A-Za-zА-Яа-яЁё0-9])([A-ZА-ЯЁ][A-ZА-ЯЁ0-9]{1,6})(?![A-Za-zА-Яа-яЁё0-9])', alltext): cnt[a] = cnt.get(a, 0) + 1
+        known = set(GL_KNOWN.split())
+        miss = sorted((a for a, n in cnt.items() if n >= 5 and a not in seen_t and a not in known), key=lambda a: -cnt[a])
+        if miss: print('\nГЛОССАРИЙ: частые аббревиатуры без определения (добавьте в content/glossary или в GL_KNOWN): ' + ', '.join(f'{a}×{cnt[a]}' for a in miss))
     for k in angles: errors.append(f'angles/{angles[k][0]}: нет урока или раздела {k[0]}#{k[1]}')
     for lid in depth: errors.append(f'depth/{depth[lid][0]}: нет урока {lid}')
     if quality:

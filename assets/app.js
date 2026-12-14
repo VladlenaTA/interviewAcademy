@@ -44,7 +44,68 @@
   function byId(id) { for (var i = 0; i < A.items.length; i++) if (A.items[i].id === id) return A.items[i]; return null; }
   function block(id) { for (var i = 0; i < BLOCKS.length; i++) if (BLOCKS[i].id === id) return BLOCKS[i]; return { id: id, name: id, icon: '' }; }
   function toast(msg) { var t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2600); }
-  function h(html) { $('#app').innerHTML = html; window.scrollTo(0, 0); }
+  function h(html) { $('#app').innerHTML = html; window.scrollTo(0, 0); glossify($('#app')); }
+
+  // ---------- глоссарий: подсказки к терминам ----------
+  var GL = null;
+  function glIndex() {
+    if (GL) return GL;
+    var map = {}, forms = [];
+    (A.glossary || []).forEach(function (g) {
+      [g.t].concat(g.aka || []).forEach(function (f) { map[f.toLowerCase()] = g; forms.push(f); });
+    });
+    forms.sort(function (a, b) { return b.length - a.length; });
+    var re = forms.length ? new RegExp('(^|[^A-Za-zА-Яа-яЁё0-9-])(' + forms.map(function (f) { return f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')(?![A-Za-zА-Яа-яЁё0-9])', 'g') : null;
+    GL = { map: map, re: re };
+    return GL;
+  }
+  function glTip(g) { return (g.full ? g.t + ' — ' + g.full + '. ' : '') + g.d; }
+  function glossify(root) {
+    var gi = glIndex(); if (!gi.re || !root || /^#\/glossary/.test(location.hash)) return;
+    var seen = new Map();
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: function (n) {
+      var p = n.parentElement;
+      if (!p || p.closest('code,pre,a,abbr,h1,h2,h3,button,label,textarea,.task,.flash,.memo summary,.tags,.meta,.gl-skip')) return NodeFilter.FILTER_REJECT;
+      return /\S/.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+    } });
+    var nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(function (n) {
+      var box = n.parentElement.closest('.panel,.lsec,section') || root;
+      var used = seen.get(box); if (!used) { used = {}; seen.set(box, used); }
+      var txt = n.nodeValue, out = '', last = 0, m, hit = false;
+      gi.re.lastIndex = 0;
+      while ((m = gi.re.exec(txt))) {
+        var g = gi.map[m[2].toLowerCase()];
+        if (!g || used[g.t]) continue;
+        // регистр важен для аббревиатур: «USE» ≠ «use»
+        if (/^[A-ZА-ЯЁ0-9 -]+$/.test(g.t) && m[2] !== g.t && (g.aka || []).indexOf(m[2]) < 0) continue;
+        used[g.t] = 1; hit = true;
+        var st = m.index + m[1].length;
+        out += esc(txt.slice(last, st)) + '<abbr class="gl" tabindex="0" data-tip="' + esc(glTip(g)) + '" aria-label="' + esc(glTip(g)) + '">' + esc(m[2]) + '</abbr>';
+        last = st + m[2].length;
+      }
+      if (!hit) return;
+      var span = document.createElement('span'); span.innerHTML = out + esc(txt.slice(last));
+      n.parentNode.replaceChild(span, n);
+    });
+  }
+  function viewGlossary(q) {
+    q = decodeURIComponent(q || '');
+    var list = (A.glossary || []).slice().sort(function (a, b) { return a.t.localeCompare(b.t, 'ru'); });
+    var html = '<h1>📖 Глоссарий</h1><p class="muted">' + list.length + ' терминов. В уроках и кейсах термин из глоссария подчёркнут пунктиром — наведите курсор или нажмите, чтобы увидеть определение.</p>' +
+      '<input id="glq" class="input" placeholder="Найти термин…" value="' + esc(q) + '" style="width:100%;max-width:420px;margin:8px 0 14px">' +
+      '<div id="gllist"></div>';
+    h(html);
+    function draw() {
+      var s = ($('#glq').value || '').toLowerCase(), cur = '', out = '';
+      list.filter(function (g) { return !s || (g.t + ' ' + (g.full || '') + ' ' + g.d + ' ' + (g.aka || []).join(' ')).toLowerCase().indexOf(s) >= 0; }).forEach(function (g) {
+        var L = g.t[0].toUpperCase(); if (L !== cur) { cur = L; out += '<h3 class="gl-letter">' + esc(L) + '</h3>'; }
+        out += '<div class="gl-row" id="gl-' + esc(g.t) + '"><b>' + esc(g.t) + '</b>' + (g.full ? ' <span class="muted">— ' + esc(g.full) + '</span>' : '') + '<div>' + esc(g.d) + '</div></div>';
+      });
+      $('#gllist').innerHTML = out || '<p class="muted">Ничего не нашлось.</p>';
+    }
+    $('#glq').oninput = draw; draw();
+  }
 
   // ---------- markdown (subset) ----------
   function inline(s) {
@@ -824,6 +885,7 @@
       case 'search': return viewSearch(p.slice(1).join('/'));
       case 'progress': return viewSettings();
       case 'review': return viewReview();
+      case 'glossary': return viewGlossary(p[1]);
       default: return notFound();
     }
   }
