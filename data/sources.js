@@ -1,5 +1,8 @@
 /* Реестр источников. Ключ используется в поле sources материалов. */
 ACADEMY.addSources({
+  pd2025: { title: 'С 1 сентября 2025 согласие на обработку ПДн — отдельный документ (156-ФЗ)', author: 'Гарант', year: 2025, url: 'https://www.garant.ru/news/1824791' },
+  cbrcool: { title: 'Период охлаждения по кредитам и займам', author: 'Банк России', year: 2025, url: 'https://cbr.ru/faq/information_security/cooling-off_period/' },
+  cbrselfban: { title: 'Самозапрет на заключение договоров потребительских кредитов (займов)', author: 'Банк России', year: 2025, url: 'https://cbr.ru/ckki/self-prohibition_credit/' },
   mtbench: { title: 'Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena (arXiv:2306.05685)', author: 'Zheng et al.', year: 2023, url: 'https://arxiv.org/abs/2306.05685', note: 'Смещения LLM-судьи: позиция, многословность, предпочтение своих ответов.' },
   anthropicctx: { title: 'Effective context engineering for AI agents', author: 'Anthropic Engineering', year: 2025, url: 'https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents' },
   llmfds: { title: 'Exploring the Use of LLMs for Requirements Specification in an IT Consulting Company (arXiv:2507.19113)', author: 'Lero / arXiv', year: 2025, url: 'https://arxiv.org/abs/2507.19113' },
