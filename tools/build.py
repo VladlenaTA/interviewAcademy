@@ -5,7 +5,9 @@
 Нужен только PyYAML (pip install pyyaml). Готовые data/*.js уже лежат в репозитории,
 поэтому для работы тренажёра сборка не нужна: она нужна только после правки YAML.
 """
-import json, re, sys, pathlib, yaml
+import json, re, sys, os, pathlib, yaml
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from lesson_quality import check_section
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CONTENT, DATA = ROOT / 'content', ROOT / 'data'
@@ -92,6 +94,26 @@ def apply_extras(it, extras, errors):
     it['tasks'] = (it.get('tasks') or []) + (v.get('tasks') or [])
     it['checks'] = (it.get('checks') or []) + (v.get('checks') or [])
 
+def load_depth():
+    dp = {}
+    for f in sorted((CONTENT / 'depth').glob('*.yaml')) if (CONTENT / 'depth').exists() else []:
+        d = yaml.safe_load(quote_plain(f.read_text(encoding='utf-8'))) or {}
+        for lid, v in d.items(): dp[lid] = (f.name, v)
+    return dp
+
+def apply_depth(it, depth, errors):
+    if it.get('id') not in depth: return
+    fname, v = depth.pop(it['id'])
+    secs = it.get('sections') or []
+    for idx, patch in (v or {}).items():
+        if not isinstance(idx, int) or idx >= len(secs): errors.append(f'depth/{fname}: {it["id"]} нет раздела {idx}'); continue
+        sec = secs[idx]
+        if patch.get('title_check') and not sec['title'].startswith(patch['title_check']): errors.append(f'depth/{fname}: {it["id"]}#{idx} заголовок не совпал: {sec["title"]}')
+        if patch.get('theory'): sec['theory'] = ((sec.get('theory') or '') + '\n' + patch['theory']).strip()
+        sec['examples'] = (sec.get('examples') or []) + (patch.get('examples') or [])
+        if patch.get('diagrams'): sec['diagrams'] = (sec.get('diagrams') or []) + patch['diagrams']
+        if patch.get('visual'): sec['visual'] = patch['visual']
+
 def apply_tasks(it, tasks, errors):
     if it.get('id') not in tasks: return
     fname, stages = tasks.pop(it['id'])
@@ -107,7 +129,7 @@ def apply_tasks(it, tasks, errors):
             it.setdefault('tasks', [])
             errors.extend(validate_task(tk, where)); it['tasks'].append(tk)
 
-KEYS = 'body|f|b|x|xa|q|a|explain|expect|title|summary|prompt|answer|intro|context|takeaways|level|t|why|label|distractors'
+KEYS = 'body|f|b|x|xa|q|a|explain|expect|title|summary|prompt|answer|intro|context|takeaways|level|t|why|label|distractors|industry|text|theory|title_check'
 LINE = re.compile(r'^(\s*(?:- )?(?:' + KEYS + r'): )(.+)$')
 
 def quote_plain(text):
@@ -127,11 +149,19 @@ def main():
     files, ids, errors, stats = [], set(), [], {}
     tasks = load_tasks()
     extras = load_extras()
+    depth = load_depth()
+    quality = []
     for f in sorted(CONTENT.glob('*.yaml')):
         items = yaml.safe_load(quote_plain(f.read_text(encoding='utf-8'))) or []
         for it in items:
             apply_tasks(it, tasks, errors)
             apply_extras(it, extras, errors)
+            apply_depth(it, depth, errors)
+            if it.get('type') == 'lesson' and it.get('block') != 'me':
+                for i, sec in enumerate(it.get('sections') or []):
+                    if sec.get('kind') == 'example' or sec.get('title', '').startswith(('Пример из практики', 'Иллюстрация')): continue
+                    p = check_section(sec)
+                    if p: quality.append(f'{it["id"]}#{i} «{sec["title"][:40]}»: ' + ', '.join(p))
             errors += validate(it, f.name, sources, diagrams)
             if it.get('id') in ids: errors.append(f'{f.name}: дубликат id {it.get("id")}')
             ids.add(it.get('id'))
@@ -160,6 +190,11 @@ def main():
     idx.write_text(html, encoding='utf-8')
     for k in sorted(stats): print(f'{k[0]:12} {k[1]:6} {stats[k]}')
     print('Всего материалов:', sum(stats.values()))
+    for lid in depth: errors.append(f'depth/{depth[lid][0]}: нет урока {lid}')
+    if quality:
+        print(f'\nКАЧЕСТВО УРОКОВ: {len(quality)} разделов не дотягивают (≥6 предложений, примеры из ≥2 отраслей, наглядность):')
+        if os.environ.get('QUALITY_REPORT'): [print(' -', q) for q in quality]
+        if os.environ.get('STRICT', '1') == '1': errors.append(f'{len(quality)} разделов уроков не проходят проверку качества (QUALITY_REPORT=1 — список)')
     for lid in extras: errors.append(f'extras/{extras[lid][0]}: нет урока {lid}')
     for cid in tasks: errors.append(f'tasks/{tasks[cid][0]}: нет материала {cid}')
     if errors:
