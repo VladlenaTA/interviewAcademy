@@ -9,8 +9,8 @@ import json, re, sys, pathlib, yaml
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CONTENT, DATA = ROOT / 'content', ROOT / 'data'
-TYPES = {'case', 'quiz', 'deck', 'mock'}
-REQ = {'case': ['stages', 'context'], 'quiz': ['questions'], 'deck': ['cards'], 'mock': ['questions', 'minutes']}
+TYPES = {'case', 'quiz', 'deck', 'mock', 'lesson'}
+REQ = {'lesson': ['sections'], 'case': ['stages', 'context'], 'quiz': ['questions'], 'deck': ['cards'], 'mock': ['questions', 'minutes']}
 
 def validate(it, src, sources, diagrams):
     err = []
@@ -22,6 +22,10 @@ def validate(it, src, sources, diagrams):
     for s in it.get('sources', []) or []:
         if s not in sources: err.append(f'{src}: {it["id"]} неизвестный источник {s}')
     ds = list(it.get('diagrams', []) or []) + list(it.get('contextDiagrams', []) or [])
+    for sec in it.get('sections', []) or []:
+        if not sec.get('title') or not sec.get('body'): err.append(f'{src}: {it["id"]} раздел без title/body')
+        ds += sec.get('diagrams', []) or []
+    if it.get('next') and not str(it['next']).split('/')[0] in TYPES | {'block'}: err.append(f'{src}: {it["id"]} странный next')
     for st in it.get('stages', []) or []:
         for k in ['title', 'prompt', 'answer']:
             if not st.get(k): err.append(f'{src}: {it["id"]} этап без {k}')
@@ -35,7 +39,7 @@ def validate(it, src, sources, diagrams):
             if not all(isinstance(x, int) and 0 <= x < n for x in cs): err.append(f'{src}: {it["id"]} плохой correct в «{q.get("q","")[:40]}»')
     return err
 
-KEYS = 'f|b|x|xa|q|a|explain|expect|title|summary|prompt|answer|intro|context|takeaways|level'
+KEYS = 'body|f|b|x|xa|q|a|explain|expect|title|summary|prompt|answer|intro|context|takeaways|level'
 LINE = re.compile(r'^(\s*(?:- )?(?:' + KEYS + r'): )(.+)$')
 
 def quote_plain(text):
@@ -64,9 +68,22 @@ def main():
         out.write_text('/* СГЕНЕРИРОВАНО из content/' + f.name + ' (python3 tools/build.py). Правьте YAML. */\nACADEMY.add(' +
                        json.dumps(items, ensure_ascii=False, indent=1) + ');\n', encoding='utf-8')
         files.append(out.name)
+    # Личный контент: content/private/*.yaml -> data/private.js (оба в .gitignore)
+    priv = sorted((CONTENT / 'private').glob('*.yaml')) if (CONTENT / 'private').exists() else []
+    pitems = []
+    for f in priv:
+        items = yaml.safe_load(quote_plain(f.read_text(encoding='utf-8'))) or []
+        for it in items:
+            errors.extend(validate(it, 'private/' + f.name, sources, diagrams))
+            if it.get('id') in ids: errors.append(f'private/{f.name}: дубликат id {it.get("id")}')
+            ids.add(it.get('id')); k = (it.get('block'), it.get('type')); stats[k] = stats.get(k, 0) + 1
+        pitems += items
+    if pitems:
+        (DATA / 'private.js').write_text('/* ЛИЧНОЕ. Не коммитить (в .gitignore). */\nACADEMY.add(' + json.dumps(pitems, ensure_ascii=False, indent=1) + ');\n', encoding='utf-8')
     idx = ROOT / 'index.html'
     html = idx.read_text(encoding='utf-8')
     tags = '\n'.join(f'<script src="data/{n}"></script>' for n in files)
+    tags += '\n<!-- Личный блок: есть только у владельца, в публичном репозитории отсутствует -->\n<script src="data/private.js" onerror="this.remove()"></script>'
     html = re.sub(r'<!-- DATA:BEGIN -->.*?<!-- DATA:END -->', '<!-- DATA:BEGIN -->\n' + tags + '\n<!-- DATA:END -->', html, flags=re.S)
     idx.write_text(html, encoding='utf-8')
     for k in sorted(stats): print(f'{k[0]:12} {k[1]:6} {stats[k]}')

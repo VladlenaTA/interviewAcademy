@@ -12,23 +12,26 @@
   A.addDiagrams = function (arr) { arr.forEach(function (d) { A.diagrams.push(d); }); };
 
   var BLOCKS = [
+    { id: 'basics', name: 'Базовые знания: вспомнить всё', icon: '🧰', desc: 'Для новичка и для тех, кто подзабыл: сети и OSI, TCP/UDP, HTTP, REST/SOAP/gRPC, форматы, SQL, авторизация, очереди. Простым языком.' },
     { id: 'sa', name: 'Системный анализ', icon: '📐', desc: 'Требования, интеграции, моделирование данных, API, NFR, документация. Основа для Senior и Lead SA.' },
     { id: 'arch', name: 'Solution Architecture', icon: '🏗️', desc: 'Проектирование решений: распределённые системы, надёжность, данные, безопасность, trade-offs.' },
     { id: 'ai-analyst', name: 'AI: инструмент аналитика', icon: '🤖', desc: 'LLM для требований и документации, промпты, агенты в SDLC, проверка качества, риски.' },
     { id: 'ai-arch', name: 'AI: для архитектора', icon: '🧠', desc: 'LLM в продуктовых системах: RAG, агенты, guardrails, eval, стоимость и latency, LLMOps.' },
-    { id: 'lead', name: 'Lead SA и soft skills', icon: '🧭', desc: 'Управление командой аналитиков, процессы, стейкхолдеры, конфликты, найм, поведенческие вопросы.' }
+    { id: 'process', name: 'Процессы и команда', icon: '🗂️', desc: 'Scrum и Kanban, бэклог и приоритизация, оценка и story points, планирование, RACI, тестирование и дефекты, коммуникация и встречи.' },
+    { id: 'lead', name: 'Lead SA и soft skills', icon: '🧭', desc: 'Управление командой аналитиков, процессы, стейкхолдеры, конфликты, найм, поведенческие вопросы.' },
+    { id: 'me', name: 'Мой опыт (личное)', icon: '👤', desc: 'Ваши истории для интервью по формату STAR и кейсы из реальной работы. Хранится только у вас, в публичный репозиторий не попадает.' }
   ];
   var ROLES = { ssa: 'Senior SA', lsa: 'Lead SA', arch: 'Solution Architect' };
   var DOMAINS = { general: 'Общее', fintech: 'Финтех', bigtech: 'BigTech', retail: 'Ритейл / кассы / платежи' };
-  var TYPES = { case: 'Кейс', quiz: 'Квиз', deck: 'Карточки', mock: 'Мок-интервью' };
-  var TYPE_ORDER = ['case', 'mock', 'quiz', 'deck'];
+  var TYPES = { lesson: 'Урок', case: 'Кейс', quiz: 'Квиз', deck: 'Карточки', mock: 'Мок-интервью' };
+  var TYPE_ORDER = ['lesson', 'case', 'mock', 'quiz', 'deck'];
 
   // ---------- storage ----------
   var KEY = 'interview-academy.v1';
   var S;
   function load() {
     try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
-    S.cases = S.cases || {}; S.quiz = S.quiz || {}; S.cards = S.cards || {}; S.mock = S.mock || {};
+    S.cases = S.cases || {}; S.lessons = S.lessons || {}; S.quiz = S.quiz || {}; S.cards = S.cards || {}; S.mock = S.mock || {};
     S.recent = S.recent || []; S.filters = S.filters || { role: '', domain: '' };
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Не удалось сохранить прогресс: ' + e.message); } }
@@ -123,12 +126,14 @@
   // ---------- progress ----------
   function itemDone(it) {
     if (it.type === 'case') { var c = S.cases[it.id]; return !!(c && c.done); }
+    if (it.type === 'lesson') { var l = S.lessons[it.id]; return !!(l && l.done); }
     if (it.type === 'quiz') return !!S.quiz[it.id];
     if (it.type === 'mock') return !!(S.mock[it.id] && S.mock[it.id].runs && S.mock[it.id].runs.length);
     if (it.type === 'deck') { var n = 0; it.cards.forEach(function (c, i) { var s = S.cards[it.id + ':' + i]; if (s && s.box >= 3) n++; }); return n === it.cards.length; }
     return false;
   }
   function itemPct(it) {
+    if (it.type === 'lesson') { var l = S.lessons[it.id]; if (!l) return 0; if (l.done) return 100; return Math.round(100 * Object.keys(l.open || {}).length / Math.max(1, (it.checks || []).length)); }
     if (it.type === 'case') { var c = S.cases[it.id]; if (!c) return 0; if (c.done) return 100; return Math.round(100 * Object.keys(c.revealed || {}).length / it.stages.length); }
     if (it.type === 'quiz') { var q = S.quiz[it.id]; return q ? q.best : 0; }
     if (it.type === 'mock') { var m = S.mock[it.id]; return m && m.runs && m.runs.length ? m.runs[m.runs.length - 1].pct : 0; }
@@ -138,6 +143,7 @@
   function itemCard(it) {
     var meta = [];
     if (it.type === 'case') meta.push(it.stages.length + ' этапов');
+    if (it.type === 'lesson') meta.push((it.sections || []).length + ' разделов · ' + (it.checks || []).length + ' вопр. на проверку');
     if (it.type === 'quiz') meta.push(it.questions.length + ' вопр.');
     if (it.type === 'deck') meta.push(it.cards.length + ' карт.');
     if (it.type === 'mock') meta.push(it.minutes + ' мин');
@@ -191,7 +197,7 @@
     TYPE_ORDER.forEach(function (t) {
       var x = its.filter(function (i) { return i.type === t; });
       if (!x.length) return;
-      html += '<h2>' + ({ case: 'Кейсы', quiz: 'Квизы', deck: 'Карточки', mock: 'Мок-интервью' })[t] + ' (' + x.length + ')</h2><div class="grid">' + x.map(itemCard).join('') + '</div>';
+      html += '<h2>' + ({ lesson: 'Уроки (теория + проверь себя)', case: 'Кейсы', quiz: 'Квизы', deck: 'Карточки', mock: 'Мок-интервью' })[t] + ' (' + x.length + ')</h2><div class="grid">' + x.map(itemCard).join('') + '</div>';
     });
     if (!its.length) html += '<p class="muted">Нет материалов под выбранные фильтры.</p>';
     h(html); bindChips(); bindGo();
@@ -295,6 +301,48 @@
       '<div class="md"><table><tr><th>Этап</th><th>Рубрика</th></tr>' + rows + '</table></div>' +
       (it.takeaways ? '<h3>Ключевые выводы</h3>' + md(it.takeaways) : '') + diagramsBox(it.diagrams) + sourcesBox(it.sources) +
       '<div class="row" style="margin-top:12px"><button class="btn sec" id="restart">Пройти заново (ответы сотрутся)</button><a class="btn ghost" href="#/block/' + it.block + '">К блоку</a></div></div>';
+  }
+
+  // ----- lesson -----
+  function viewLesson(id) {
+    var it = byId(id); if (!it) return notFound();
+    touch(id);
+    var st = S.lessons[id] = S.lessons[id] || { open: {}, fu: {}, ans: {} };
+    var secs = it.sections || [], checks = it.checks || [];
+    var html = '<p><a href="#/block/' + it.block + '">← ' + block(it.block).name + '</a></p><h1>' + esc(it.title) + '</h1>' +
+      '<div class="tags"><span class="tag t-lesson">Урок</span>' + (it.time ? '<span class="tag">~' + it.time + ' мин</span>' : '') + (it.level ? '<span class="tag">' + esc(it.level) + '</span>' : '') + '</div>' +
+      (it.summary ? '<p class="muted">' + esc(it.summary) + '</p>' : '');
+    if (secs.length > 2) html += '<div class="panel"><div class="label">Содержание</div><ol>' + secs.map(function (x, i) { return '<li><a href="javascript:void(0)" data-sec="' + i + '">' + esc(x.title) + '</a></li>'; }).join('') + '<li><a href="javascript:void(0)" data-sec="checks">Проверь себя</a></li></ol></div>';
+    secs.forEach(function (x, i) { html += '<div class="panel" id="sec-' + i + '"><h2 style="margin-top:0">' + (i + 1) + '. ' + esc(x.title) + '</h2>' + md(x.body) + diagramsBox(x.diagrams) + '</div>'; });
+    if (checks.length) {
+      html += '<h2 id="sec-checks">Проверь себя</h2><p class="muted small">Сначала ответьте своими словами, потом откройте ответ. После ответа интервьюер задаст доп. вопрос.</p>';
+      checks.forEach(function (c, i) {
+        var open = st.open[i];
+        html += '<div class="panel' + (open ? '' : '') + '"><div class="label">Вопрос ' + (i + 1) + '</div>' + md(c.q) +
+          '<textarea class="lans" data-i="' + i + '" style="min-height:80px" placeholder="Ваш ответ">' + esc(st.ans[i] || '') + '</textarea>';
+        if (!open) html += '<div class="row" style="margin-top:8px"><button class="btn sec" data-open="' + i + '">Показать ответ</button></div>';
+        else {
+          html += '<div class="fu" style="border-color:var(--ok)"><div class="label ok">Ответ</div>' + md(c.a) + '</div>';
+          (c.followups || []).forEach(function (f, k) {
+            var key = i + ':' + k;
+            if (k > 0 && !st.fu[i + ':' + (k - 1)]) return;
+            html += '<div class="fu"><div class="q">❓ Доп. вопрос: ' + inline(f.q) + '</div>' + (st.fu[key] ? md(f.a) : '<button class="btn sec" style="margin-top:6px" data-lfu="' + key + '">Подумать и открыть</button>') + '</div>';
+          });
+        }
+        html += '</div>';
+      });
+    }
+    var allOpen = checks.every(function (c, i) { return st.open[i]; });
+    if (allOpen && !st.done) { st.done = 1; save(); }
+    html += sourcesBox(it.sources) + '<div class="row" style="margin-top:14px">' + (st.done ? '<span class="tag done">✓ урок пройден</span>' : '<span class="muted small">Урок засчитывается, когда открыты все ответы «Проверь себя».</span>') +
+      (it.next ? '<a class="btn" href="#/' + it.next + '">Дальше →</a>' : '') + '</div>';
+    var y = window.scrollY;
+    h(html);
+    if (viewLesson.keep) { window.scrollTo(0, y); viewLesson.keep = false; }
+    document.querySelectorAll('[data-sec]').forEach(function (a) { a.onclick = function () { var el = document.getElementById('sec-' + a.dataset.sec); if (el) el.scrollIntoView({ behavior: 'smooth' }); }; });
+    document.querySelectorAll('.lans').forEach(function (t) { t.oninput = function () { st.ans[t.dataset.i] = t.value; save(); }; });
+    document.querySelectorAll('[data-open]').forEach(function (b) { b.onclick = function () { st.open[b.dataset.open] = 1; save(); viewLesson.keep = true; viewLesson(id); }; });
+    document.querySelectorAll('[data-lfu]').forEach(function (b) { b.onclick = function () { st.fu[b.dataset.lfu] = 1; save(); viewLesson.keep = true; viewLesson(id); }; });
   }
 
   // ----- quiz -----
@@ -466,6 +514,8 @@
     (it.stages || []).forEach(function (s) { parts.push(s.title, s.prompt, s.answer); (s.followups || []).forEach(function (f) { parts.push(f.q, f.a); }); });
     (it.questions || []).forEach(function (q) { parts.push(q.q, q.explain, q.expect); (q.options || []).forEach(function (o) { parts.push(o); }); });
     (it.cards || []).forEach(function (c) { parts.push(c.f, c.b); });
+    (it.sections || []).forEach(function (x) { parts.push(x.title, x.body); });
+    (it.checks || []).forEach(function (x) { parts.push(x.q, x.a); });
     return parts.join(' \n ').toLowerCase();
   }
   function viewSearch(q) {
@@ -492,9 +542,9 @@
     $('#rst').onclick = function () { if (confirm('Удалить весь прогресс? Сначала лучше сделать экспорт.')) { localStorage.removeItem(KEY); load(); toast('Сброшено'); viewSettings(); } };
   }
   function statsTable() {
-    var r = '<div class="md"><table><tr><th>Блок</th><th>Кейсы</th><th>Квизы</th><th>Карточки</th><th>Моки</th></tr>';
+    var r = '<div class="md"><table><tr><th>Блок</th><th>Уроки</th><th>Кейсы</th><th>Квизы</th><th>Карточки</th><th>Моки</th></tr>';
     BLOCKS.forEach(function (b) {
-      r += '<tr><td>' + b.icon + ' ' + b.name + '</td>' + TYPE_ORDER.slice(0).sort(function (a, c) { return ['case', 'quiz', 'deck', 'mock'].indexOf(a) - ['case', 'quiz', 'deck', 'mock'].indexOf(c); }).map(function (t) {
+      r += '<tr><td>' + b.icon + ' ' + b.name + '</td>' + TYPE_ORDER.slice(0).sort(function (a, c) { return ['lesson', 'case', 'quiz', 'deck', 'mock'].indexOf(a) - ['lesson', 'case', 'quiz', 'deck', 'mock'].indexOf(c); }).map(function (t) {
         var its = A.items.filter(function (i) { return i.block === b.id && i.type === t; });
         return '<td>' + its.filter(itemDone).length + ' / ' + its.length + '</td>';
       }).join('') + '</tr>';
@@ -512,6 +562,7 @@
       case '': case undefined: return viewHome();
       case 'block': return viewBlock(p[1]);
       case 'case': return viewCase(p[1], p[2]);
+      case 'lesson': return viewLesson(p[1]);
       case 'quiz': return viewQuiz(p[1]);
       case 'deck': return viewDeck(p[1]);
       case 'mock': return viewMock(p[1]);
