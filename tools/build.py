@@ -77,6 +77,21 @@ def load_tasks():
             tasks[cid] = (f.name, stages)
     return tasks
 
+def load_extras():
+    ex = {}
+    for f in sorted((CONTENT / 'extras').glob('*.yaml')) if (CONTENT / 'extras').exists() else []:
+        d = yaml.safe_load(quote_plain(f.read_text(encoding='utf-8'))) or {}
+        for lid, v in d.items(): ex[lid] = (f.name, v)
+    return ex
+
+def apply_extras(it, extras, errors):
+    if it.get('id') not in extras: return
+    fname, v = extras.pop(it['id'])
+    if it.get('type') != 'lesson': errors.append(f'extras/{fname}: {it["id"]} не урок'); return
+    it['sections'] = (it.get('sections') or []) + (v.get('sections') or [])
+    it['tasks'] = (it.get('tasks') or []) + (v.get('tasks') or [])
+    it['checks'] = (it.get('checks') or []) + (v.get('checks') or [])
+
 def apply_tasks(it, tasks, errors):
     if it.get('id') not in tasks: return
     fname, stages = tasks.pop(it['id'])
@@ -111,10 +126,12 @@ def main():
     diagrams = set(p.stem for p in (ROOT / 'diagrams').glob('*.svg'))
     files, ids, errors, stats = [], set(), [], {}
     tasks = load_tasks()
+    extras = load_extras()
     for f in sorted(CONTENT.glob('*.yaml')):
         items = yaml.safe_load(quote_plain(f.read_text(encoding='utf-8'))) or []
         for it in items:
             apply_tasks(it, tasks, errors)
+            apply_extras(it, extras, errors)
             errors += validate(it, f.name, sources, diagrams)
             if it.get('id') in ids: errors.append(f'{f.name}: дубликат id {it.get("id")}')
             ids.add(it.get('id'))
@@ -143,6 +160,7 @@ def main():
     idx.write_text(html, encoding='utf-8')
     for k in sorted(stats): print(f'{k[0]:12} {k[1]:6} {stats[k]}')
     print('Всего материалов:', sum(stats.values()))
+    for lid in extras: errors.append(f'extras/{extras[lid][0]}: нет урока {lid}')
     for cid in tasks: errors.append(f'tasks/{tasks[cid][0]}: нет материала {cid}')
     if errors:
         print('\nОШИБКИ:'); [print(' -', e) for e in errors]; sys.exit(1)

@@ -212,11 +212,11 @@
         (s.author ? ' — ' + esc(s.author) : '') + (s.year ? ' (' + s.year + ')' : '') + '</li>';
     }).join('') + '</ul></details>';
   }
-  function diagramsBox(list) {
+  function diagramsBox(list, open) {
     if (!list || !list.length) return '';
     return list.map(function (f) {
       var d = A.diagrams.filter(function (x) { return x.file === f; })[0] || { file: f, title: f };
-      return '<details class="diagram"><summary>Схема: ' + esc(d.title) + '</summary>' +
+      return '<details class="diagram"' + (open ? ' open' : '') + '><summary>Схема: ' + esc(d.title) + '</summary>' +
         '<a href="diagrams/' + f + '.svg" target="_blank"><img loading="lazy" src="diagrams/' + f + '.svg" alt="' + esc(d.title) + '"></a>' +
         '<div class="small muted">Исходник для draw.io: <a href="diagrams/' + f + '.drawio" download>' + f + '.drawio</a></div></details>';
     }).join('');
@@ -439,7 +439,7 @@
       '<div class="tags"><span class="tag t-lesson">Урок</span>' + (it.time ? '<span class="tag">~' + it.time + ' мин</span>' : '') + (it.level ? '<span class="tag">' + esc(it.level) + '</span>' : '') + '</div>' +
       (it.summary ? '<p class="muted">' + esc(it.summary) + '</p>' : '');
     if (secs.length > 2) html += '<div class="panel"><div class="label">Содержание</div><ol>' + secs.map(function (x, i) { return '<li><a href="javascript:void(0)" data-sec="' + i + '">' + esc(x.title) + '</a></li>'; }).join('') + (ltasks.length ? '<li><a href="javascript:void(0)" data-sec="practice">Практика</a></li>' : '') + '<li><a href="javascript:void(0)" data-sec="checks">Проверь себя</a></li></ol></div>';
-    secs.forEach(function (x, i) { html += '<div class="panel" id="sec-' + i + '"><h2 style="margin-top:0">' + (i + 1) + '. ' + esc(x.title) + '</h2>' + md(x.body) + diagramsBox(x.diagrams) + '</div>'; });
+    secs.forEach(function (x, i) { html += '<div class="panel" id="sec-' + i + '"><h2 style="margin-top:0">' + (i + 1) + '. ' + esc(x.title) + '</h2>' + md(x.body) + diagramsBox(x.diagrams, true) + '</div>'; });
     st.tk = st.tk || {};
     if (ltasks.length) {
       html += '<h2 id="sec-practice">Практика</h2><p class="muted small">Задания проверяются автоматически. Ответ хранится в курсе, проверка идёт прямо в браузере.</p>';
