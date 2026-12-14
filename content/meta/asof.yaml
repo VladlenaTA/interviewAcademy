@@ -1,0 +1,24 @@
+# Уроки, чьи факты сверены с источниками (дата сверки) и что в них быстро меняется.
+sa-l-fiscal-deep: {date: "12.2026", watch: "54-ФЗ (поправки 357-ФЗ от 30.11.2026), ФФД, маркировка, ставки НДС"}
+sa-l-security-access: {date: "12.2026", watch: "152-ФЗ, штрафы, передача данных"}
+sa-l-requirements: {date: "12.2026", watch: "редакции стандартов ISO"}
+sa-l-api-advanced: {date: "12.2026"}
+sa-l-api-design: {date: "12.2026", watch: "статус черновика Idempotency-Key"}
+proc-sdlc-agile: {date: "12.2026", watch: "метрики DORA"}
+basics-auth: {date: "12.2026", watch: "OAuth 2.1 пока черновик"}
+basics-messaging: {date: "12.2026", watch: "возможности новых версий Kafka"}
+arch-l-kafka: {date: "12.2026", watch: "версии Kafka, share groups"}
+arch-l-security: {date: "12.2026", watch: "OAuth 2.1 и рекомендации по безопасности"}
+ai-r-security: {date: "12.2026", watch: "редакции OWASP LLM Top 10"}
+ai-r-agents-eval: {date: "12.2026", watch: "243-ФЗ, подзаконные акты, A2A"}
+ai-r-app-arch: {date: "12.2026"}
+ai-r-cost: {date: "12.2026"}
+ai-r-structured: {date: "12.2026"}
+ai-a-safety: {date: "12.2026", watch: "редакции OWASP LLM Top 10"}
+ai-a-agents: {date: "12.2026", watch: "спецификация MCP"}
+ai-l-llm-basics: {date: "12.2026"}
+ai-l-rag-agents: {date: "12.2026", watch: "OWASP LLM Top 10 и MCP"}
+sa-l-gost-stages: {date: "12.2026"}
+sa-l-credit-rules: {date: "12.2026", watch: "нормы 353-ФЗ и исключения"}
+ai-r-embeddings-ru: {date: "12.2026", watch: "модели, лимиты, размерности"}
+ai-r-multimodal: {date: "12.2026", watch: "лимиты API"}

@@ -12,6 +12,7 @@ ACADEMY.addSources({
   rfc8446: { title: 'RFC 8446: The Transport Layer Security (TLS) Protocol Version 1.3', author: 'IETF', year: 2018, url: 'https://www.rfc-editor.org/rfc/rfc8446' },
   saml: { title: 'SAML 2.0 Technical Overview', author: 'OASIS', year: 2008, url: 'https://docs.oasis-open.org/security/saml/Post2.0/sstc-saml-tech-overview-2.0.html' },
   chzoffline: { title: 'Офлайн-проверка на кассах: локальный модуль Честного знака', author: 'Честный знак (ЦРПТ)', year: 2025, url: 'https://markirovka.ru/community/rezhim-proverok-na-kassakh/oflayn-proverka-na-kassakh-lokalnyy-modul-chz' },
+  nalogcorr: { title: 'ФНС: как исправить ошибку в кассовом чеке (ФФД 1.05, 1.1, 1.2)', author: 'ФНС России', year: 2022, url: 'https://www.nalog.gov.ru/rn28/news/activities_fts/12222712/' },
   kktcorr: { title: 'Чек коррекции: исправляем ошибки правильно', author: 'Контур.Маркет', year: 2025, url: 'https://kontur.ru/market/spravka/22786-chek_korrekcii_ispravlyaem_oshibki_pravilno' },
   rfc9745: { title: 'RFC 9745: The Deprecation HTTP Response Header Field', author: 'IETF', year: 2025, url: 'https://www.rfc-editor.org/rfc/rfc9745' },
   rfc8594: { title: 'RFC 8594: The Sunset HTTP Header Field', author: 'IETF', year: 2019, url: 'https://www.rfc-editor.org/rfc/rfc8594' },
@@ -71,7 +72,7 @@ ACADEMY.addSources({
   asyncapi: { title: 'AsyncAPI Specification', author: 'AsyncAPI Initiative', url: 'https://www.asyncapi.com/docs/reference/specification/latest' },
   owaspapi: { title: 'OWASP API Security Top 10 (2023)', author: 'OWASP', year: 2023, url: 'https://owasp.org/API-Security/' },
   owasp: { title: 'OWASP Top 10 (Web Application Security Risks)', author: 'OWASP', url: 'https://owasp.org/www-project-top-ten/' },
-  owasplm: { title: 'OWASP Top 10 for LLM Applications (2025)', author: 'OWASP GenAI Security Project', year: 2025, url: 'https://genai.owasp.org/llm-top-10/' },
+  owasplm: { title: 'OWASP Top 10 for LLM Applications (2026)', author: 'OWASP GenAI Security Project', year: 2026, url: 'https://github.com/GenAI-Security-Project/GenAI-LLM-Top10', note: 'Редакция от 04.08.2026.' },
   rfc6749: { title: 'RFC 6749 — OAuth 2.0 Authorization Framework; RFC 7636 — PKCE', author: 'IETF', url: 'https://www.rfc-editor.org/rfc/rfc6749' },
   rfc9700: { title: 'RFC 9700 — OAuth 2.0 Security Best Current Practice', author: 'IETF', year: 2025, url: 'https://www.rfc-editor.org/rfc/rfc9700' },
   pcidss: { title: 'PCI DSS v4.0.1', author: 'PCI Security Standards Council', year: 2024, url: 'https://www.pcisecuritystandards.org/document_library/', note: 'Требования к защите данных держателей карт (PAN, CVV), scope reduction, токенизация.' },
@@ -105,5 +106,15 @@ ACADEMY.addSources({
   mltd: { title: 'Hidden Technical Debt in Machine Learning Systems', author: 'Sculley et al. (NeurIPS)', year: 2015 },
   ragas: { title: 'Ragas — метрики оценки RAG (faithfulness, answer relevancy, context precision/recall)', author: 'Ragas', url: 'https://docs.ragas.io' },
   sei: { title: 'Software Architecture in Practice, 4th Edition (ATAM, quality attribute scenarios)', author: 'Bass, Clements, Kazman', year: 2021 },
-  hightrust: { title: 'Accelerate (DORA-метрики)', author: 'Forsgren, Humble, Kim', year: 2018 }
+  hightrust: { title: 'Accelerate (DORA-метрики)', author: 'Forsgren, Humble, Kim', year: 2018 },
+  gost59793: { title: 'ГОСТ Р 59793-2021 «Автоматизированные системы. Стадии создания»', author: 'Росстандарт, приказ № 1285-ст от 25.10.2021', year: 2021, url: 'https://meganorm.ru/mega_doc/norm/gost-r_gosudarstvennyj-standart/1/gost_r_59793-2021_natsionalnyy_standart_rossiyskoy.html' },
+  fz353: { title: '353-ФЗ «О потребительском кредите (займе)», статьи 7, 11, 13', author: 'Федеральный закон от 21.12.2013', year: 2013, url: 'https://www.consultant.ru/document/cons_doc_LAW_155986/' },
+  gigaemb: { title: 'Giga-Embeddings-instruct — карточка модели', author: 'ai-sage (Сбер)', note: 'Сверено 14.12.2026.', url: 'https://huggingface.co/ai-sage/Giga-Embeddings-instruct' },
+  frida: { title: 'FRIDA — карточка модели', author: 'ai-forever', note: 'Сверено 14.12.2026.', url: 'https://huggingface.co/ai-forever/FRIDA' },
+  userbge: { title: 'USER-bge-m3 — карточка модели', author: 'deepvk', note: 'Сверено 14.12.2026.', url: 'https://huggingface.co/deepvk/USER-bge-m3' },
+  bgem3: { title: 'BGE-M3 — карточка модели', author: 'BAAI', note: 'Сверено 14.12.2026.', url: 'https://huggingface.co/BAAI/bge-m3' },
+  yaemb: { title: 'Yandex AI Studio: эмбеддинги', author: 'Yandex', note: 'Сверено 14.12.2026.', url: 'https://aistudio.yandex.ru/docs/ru/ai-studio/concepts/embeddings' },
+  gigafiles: { title: 'GigaChat API: работа с файлами', author: 'Сбер', note: 'Страница обновлена 17.07.2026.', url: 'https://developers.sber.ru/docs/ru/gigachat/guides/working-with-files' },
+  yaocr: { title: 'Yandex Vision OCR: модели и ограничения', author: 'Yandex', note: 'Сверено 14.12.2026.', url: 'https://aistudio.yandex.ru/ru/docs/vision/concepts/ocr/' },
+  yamm: { title: 'Yandex AI Studio: запрос к мультимодальной модели', author: 'Yandex', note: 'Сверено 14.12.2026.', url: 'https://aistudio.yandex.ru/ru/docs/ai-studio/operations/generation/multimodels-request' }
 });

@@ -167,6 +167,10 @@ ACADEMY.add([
     ]
    }
   ],
+  "asof": {
+   "date": "12.2026",
+   "watch": "метрики DORA"
+  },
   "memo": [
    {
     "t": "SDLC и подходы",

@@ -220,10 +220,28 @@
   function fmtDays(ms) { var d = Math.round(ms / DAY); if (d <= 0) return 'сегодня'; if (d === 1) return 'завтра'; return 'через ' + d + ' дн.'; }
   function memoBox(it, open) {
     var m = it.memo || []; if (!m.length) return '';
-    return '<details class="memo"' + (open ? ' open' : '') + '><summary>📌 Памятка: главное из урока за 2 минуты</summary><ol>' + m.map(function (x) {
-      return '<li><b>' + esc(x.t) + '.</b> ' + inline(x.p) + (x.k && x.k.length ? '<div class="small muted">Термины: ' + x.k.map(esc).join(' · ') + '</div>' : '') + '</li>';
+    return '<details class="memo"' + (open ? ' open' : '') + '><summary>📌 Памятка: главное из урока за 2 минуты</summary>' +
+      '<div class="row memo-bar"><button class="btn sec" data-recall>🧠 Вспомни</button><span class="muted small memo-score"></span></div><ol>' + m.map(function (x) {
+      return '<li><b>' + esc(x.t) + '.</b> <span class="mp">' + inline(x.p) + '</span>' + (x.k && x.k.length ? '<div class="small muted">Термины: ' + x.k.map(esc).join(' · ') + '</div>' : '') +
+        '<div class="row mr"><button class="btn sec" data-show>Сказал(а) вслух — проверить</button><button class="btn sec" data-mark="1">Помню</button><button class="btn sec" data-mark="0">Не помню</button></div></li>';
     }).join('') + '</ol></details>';
   }
+  // Режим «Вспомни»: текст пункта скрыт, видны тема и термины; после открытия — самопроверка
+  function recallScore(box) {
+    var all = box.querySelectorAll('li').length, ok = box.querySelectorAll('li.ok').length, no = box.querySelectorAll('li.no').length;
+    box.querySelector('.memo-score').textContent = !box.classList.contains('recall') ? '' :
+      'Раскройте каждую тему своими словами, потом проверьте себя. Помню: ' + ok + ' из ' + all + (no ? ', повторить: ' + no : '');
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-recall],[data-show],[data-mark]'); if (!b) return;
+    var box = b.closest('.memo'), li = b.closest('li');
+    if (b.hasAttribute('data-recall')) {
+      var on = box.classList.toggle('recall'); b.textContent = on ? 'Показать памятку целиком' : '🧠 Вспомни';
+      box.querySelectorAll('li').forEach(function (x) { x.classList.remove('shown', 'ok', 'no'); });
+    } else if (b.hasAttribute('data-show')) li.classList.add('shown');
+    else { li.classList.remove('ok', 'no'); li.classList.add(b.dataset.mark === '1' ? 'ok' : 'no'); }
+    recallScore(box);
+  });
   function resumeLink(id) {
     var it = byId(id); if (!it) return null; var p = S.pos[id] || {};
     if (it.type === 'lesson') { var sec = (it.sections || [])[p.sec]; return { href: '#/lesson/' + id + (p.sec ? '?sec=' + p.sec : ''), where: sec ? 'раздел ' + (p.sec + 1) + ' из ' + it.sections.length + ': «' + sec.title + '»' : 'начало урока' }; }
@@ -310,7 +328,7 @@
       var s = A.sources[k];
       if (!s) return '<li>' + esc(k) + '</li>';
       return '<li>' + (s.url ? '<a href="' + s.url + '" target="_blank" rel="noopener">' + esc(s.title) + '</a>' : esc(s.title)) +
-        (s.author ? ' — ' + esc(s.author) : '') + (s.year ? ' (' + s.year + ')' : '') + '</li>';
+        (s.author ? ' — ' + esc(s.author) : '') + (s.year ? ' (' + s.year + ')' : (s.url ? ' (живой документ, смотрите текущую версию)' : '')) + (s.note ? ' <span class="muted small">' + esc(s.note) + '</span>' : '') + '</li>';
     }).join('') + '</ul></details>';
   }
   function anglesBox(a) {
@@ -320,9 +338,14 @@
       return '<div class="ang ang-' + r[0] + '"><div class="ang-h">' + r[1] + '</div>' + md(a[r[0]]) + '</div>';
     }).join('') + '</div>';
   }
-  function examplesBox(list) {
+  // В шпаргалке виден только конспект, разбор и примеры свёрнуты
+  function sectionMore(it, x) {
+    var more = (x.theory ? md(x.theory) : '') + anglesBox(x.angles) + examplesBox(x.examples, it.block !== 'me');
+    return it.cheatsheet && more ? '<details class="more"><summary>Подробнее: разбор и примеры</summary>' + more + '</details>' : more;
+  }
+  function examplesBox(list, illu) {
     if (!list || !list.length) return '';
-    return '<div class="examples"><div class="label">Примеры из разных отраслей</div>' + list.map(function (e) {
+    return '<div class="examples"><div class="label">' + (illu ? 'Примеры из разных отраслей · иллюстрации, цифры условные' : 'Примеры из разных отраслей') + '</div>' + list.map(function (e) {
       return '<div class="ex"><span class="tag ind">' + esc(e.industry || '') + '</span>' + md(e.text) + '</div>';
     }).join('') + '</div>';
   }
@@ -552,13 +575,14 @@
     var secs = it.sections || [], checks = it.checks || [], ltasks = it.tasks || [];
     var rd = S.read[id] = S.read[id] || {}, lp = lessonParts(it), pos = S.pos[id] || {};
     var html = '<p><a href="#/block/' + it.block + '">← ' + block(it.block).name + '</a></p><h1>' + esc(it.title) + '</h1>' +
-      '<div class="tags"><span class="tag t-lesson">Урок</span>' + (it.time ? '<span class="tag">~' + it.time + ' мин</span>' : '') + (it.level ? '<span class="tag">' + esc(it.level) + '</span>' : '') + '</div>' +
+      '<div class="tags"><span class="tag t-lesson">Урок</span>' + (it.time ? '<span class="tag">~' + it.time + ' мин</span>' : '') + (it.level ? '<span class="tag">' + esc(it.level) + '</span>' : '') + (it.cheatsheet ? '<span class="tag">Шпаргалка</span>' : '') + (it.asof ? '<span class="tag">актуально на ' + esc(it.asof.date) + '</span>' : '') + '</div>' +
+      (it.asof && it.asof.watch ? '<p class="muted small">⏳ Быстро меняется: ' + esc(it.asof.watch) + '. Перепроверьте перед собеседованием.</p>' : '') +
       (it.summary ? '<p class="muted">' + esc(it.summary) + '</p>' : '');
     html += '<div class="lbar" id="lbar"><div class="row"><b id="lpct">' + lp.pct + '%</b><span class="muted small" id="lmeta">прочитано разделов ' + lp.read + ' из ' + lp.secs + (lp.tasks ? ' · практика ' + lp.tdone + '/' + lp.tasks : '') + (lp.checks ? ' · «Проверь себя» ' + lp.copen + '/' + lp.checks : '') + '</span></div><div class="progress"><i id="lprog" style="width:' + lp.pct + '%"></i></div></div>';
     if (pos.sec > 0 && !st.done && !viewLesson.keep && !/[?&]sec=/.test(location.hash)) html += '<div class="panel resume"><b>Вы остановились на разделе ' + (pos.sec + 1) + ': «' + esc((secs[pos.sec] || {}).title || '') + '».</b> <button class="btn" id="goresume">Продолжить с этого места</button></div>';
     html += memoBox(it, st.done);
     if (secs.length > 2) html += '<div class="panel"><div class="label">Содержание</div><ol>' + secs.map(function (x, i) { return '<li><a href="javascript:void(0)" data-sec="' + i + '">' + esc(x.title) + '</a></li>'; }).join('') + (ltasks.length ? '<li><a href="javascript:void(0)" data-sec="practice">Практика</a></li>' : '') + '<li><a href="javascript:void(0)" data-sec="checks">Проверь себя</a></li></ol></div>';
-    secs.forEach(function (x, i) { html += '<div class="panel lsec' + (rd[i] ? ' isread' : '') + '" id="sec-' + i + '" data-si="' + i + '"><h2 style="margin-top:0">' + (i + 1) + '. ' + esc(x.title) + (rd[i] ? ' <span class="tag done small">прочитано</span>' : '') + '</h2>' + md(x.body) + (x.theory ? md(x.theory) : '') + anglesBox(x.angles) + examplesBox(x.examples) + diagramsBox(x.diagrams, true) + '</div>'; });
+    secs.forEach(function (x, i) { html += '<div class="panel lsec' + (rd[i] ? ' isread' : '') + '" id="sec-' + i + '" data-si="' + i + '"><h2 style="margin-top:0">' + (i + 1) + '. ' + esc(x.title) + (rd[i] ? ' <span class="tag done small">прочитано</span>' : '') + '</h2>' + (it.block !== 'me' && /^(Пример из практики|Иллюстрация)/.test(x.title) ? '<p class="muted small">Иллюстрация: ситуация и цифры условные.</p>' : '') + md(x.body) + sectionMore(it, x) + diagramsBox(x.diagrams, true) + '</div>'; });
     st.tk = st.tk || {};
     if (ltasks.length) {
       html += '<h2 id="sec-practice">Практика</h2><p class="muted small">Задания проверяются автоматически. Ответ хранится в курсе, проверка идёт прямо в браузере.</p>';

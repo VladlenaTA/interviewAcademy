@@ -130,7 +130,7 @@ GL_KNOWN = '''API HTTP HTTPS AI БД POST GET PUT PATCH DELETE HEAD OPTIONS IP J
 ФЗ РФ ПО ИТ IT UI HR KPI CI CD PDF ОС ГБ КБ SMS QR STAR ТЗ ГОСТ ФИО НДС CRM ERP SDK HTML UTC UUID AWS GPU ML DNS TLS OSI
 SELECT WHERE BY JOIN FROM UPDATE HAVING AND ORDER GROUP NULL LEFT INNER OVER COUNT SUM SET LIMIT DESC INSERT AS FULL ON FOR OR NOT
 UNKNOWN PAID EXPIRED NEW FAILED SENT DONE OPEN CREATED ДАННЫХ НЕ НЕТ ТРЕБУЕТ ПРОВЕРК OK SA RUB DEEP CROSS ACK SYN L4 L7 WS SP
-LLM01 LLM02 LLM05 LLM06 LLM07 LLM08 LLM09 LLM10 XA XOR DLR SEI NIST RMF BABOK SBI DACI RASCI RAPID SDLC ФТ ИБ DDIA DDD CRUD AVG
+LLM01 LLM02 LLM03 LLM04 LLM05 LLM06 LLM07 LLM08 LLM09 LLM10 XA XOR DLR SEI NIST RMF BABOK SBI DACI RASCI RAPID SDLC ФТ ИБ DDIA DDD CRUD AVG
 EXPLAIN P0 P3 DR UAT TCO ДЦ ICMP FTP RANK LAG EXISTS E2E AP SRS SSO NAT PIN QUIC XSS ER СУБД DSS PCI ROW NUMBER'''
 
 def load_angles():
@@ -140,6 +140,14 @@ def load_angles():
         d = yaml.safe_load(quote_plain(f.read_text(encoding='utf-8'))) or {}
         for lid, secs in d.items():
             for idx, a in (secs or {}).items(): res[(lid, idx)] = (f.name, a)
+    return res
+
+def load_by_lesson(path):
+    """Файл/папка вида «id урока → значение»: content/memos/*.yaml и content/meta/asof.yaml."""
+    res = {}
+    files = sorted(path.glob('*.yaml')) if path.is_dir() else ([path] if path.exists() else [])
+    for f in files:
+        for lid, v in (yaml.safe_load(f.read_text(encoding='utf-8')) or {}).items(): res[lid] = v
     return res
 
 def apply_angles(it, angles, errors):
@@ -214,6 +222,8 @@ def main():
     extras = load_extras()
     depth = load_depth()
     angles = load_angles()
+    memos = load_by_lesson(CONTENT / 'memos')
+    asof = load_by_lesson(CONTENT / 'meta' / 'asof.yaml')
     quality = []
     for f in sorted(CONTENT.glob('*.yaml')):
         items = yaml.safe_load(quote_plain(f.read_text(encoding='utf-8'))) or []
@@ -222,6 +232,10 @@ def main():
             apply_extras(it, extras, errors)
             apply_depth(it, depth, errors)
             apply_angles(it, angles, errors)
+            if it.get('id') in memos:
+                it['memo'] = memos.pop(it['id']); it['memoManual'] = 1
+                if not all(x.get('t') and x.get('p') and x.get('k') for x in it['memo']): errors.append(f'memos: {it["id"]} пункт без t, p или k')
+            if it.get('id') in asof: it['asof'] = asof.pop(it['id'])
             if it.get('type') == 'lesson' and not it.get('memo'): it['memo'] = make_memo(it)
             if it.get('type') == 'lesson' and it.get('block') != 'me':
                 for i, sec in enumerate(it.get('sections') or []):
@@ -278,6 +292,8 @@ def main():
         known = set(GL_KNOWN.split())
         miss = sorted((a for a, n in cnt.items() if n >= 5 and a not in seen_t and a not in known), key=lambda a: -cnt[a])
         if miss: print('\nГЛОССАРИЙ: частые аббревиатуры без определения (добавьте в content/glossary или в GL_KNOWN): ' + ', '.join(f'{a}×{cnt[a]}' for a in miss))
+    for lid in memos: errors.append(f'memos: нет урока {lid}')
+    for lid in asof: errors.append(f'meta/asof.yaml: нет урока {lid}')
     for k in angles: errors.append(f'angles/{angles[k][0]}: нет урока или раздела {k[0]}#{k[1]}')
     for lid in depth: errors.append(f'depth/{depth[lid][0]}: нет урока {lid}')
     if quality:

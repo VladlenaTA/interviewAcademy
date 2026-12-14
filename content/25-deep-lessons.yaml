@@ -423,9 +423,10 @@
   domain: general
   roles: [ssa, lsa, arch]
   level: База → Senior
-  time: 30
-  title: "LLM для аналитика: как это работает, промпты, ограничения, безопасная работа"
-  summary: Токены, контекст, temperature, техники промптинга, галлюцинации и как встроить LLM в работу аналитика.
+  time: 10
+  title: "Шпаргалка: LLM для аналитика — устройство, промпты, ограничения"
+  cheatsheet: true
+  summary: Конспект перед собеседованием. Подробный разбор — в уроках про промптинг, контекст, проверку черновиков и безопасность.
   next: lesson/ai-a-prompting
   sources: [anthropicprompt, anthropicagents, lostmiddle, owasplm, huyen]
   sections:
@@ -475,9 +476,10 @@
   domain: general
   roles: [arch, ssa]
   level: Senior
-  time: 35
-  title: "LLM в архитектуре: RAG, агенты, guardrails, оценка качества, стоимость"
-  summary: Всё, что спрашивают у архитектора про LLM-системы, в одном уроке.
+  time: 10
+  title: "Шпаргалка: LLM в архитектуре — RAG, агенты, evals, стоимость"
+  cheatsheet: true
+  summary: Конспект перед собеседованием. Подробный разбор — в уроках про архитектуру LLM-приложения, агентов, RAG, evals, безопасность и стоимость.
   next: lesson/ai-r-app-arch
   sources: [rag, react, anthropicagents, mcp, owasplm, ragas, nistai, huyen]
   diagrams: [ai-rag, ai-agent]
@@ -510,9 +512,9 @@
       - **Полномочия — из аутентификации пользователя**, не из текста; проверка владения объектом и бизнес-правила — в коде инструмента.
       - **Human-in-the-loop** для необратимых и дорогих действий; лимиты шагов, токенов, денег; идемпотентность действий; аудит.
       - Оценка агента — по **конечному состоянию** системы на наборе сценариев + red-team набор (0 недопустимых действий).
-  - title: Безопасность — OWASP Top 10 for LLM 2025
+  - title: Безопасность — OWASP Top 10 for LLM 2026
     body: |
-      LLM01 Prompt Injection (прямая и **косвенная** — через документы, письма, веб) · LLM02 Sensitive Information Disclosure · LLM03 Supply Chain · LLM04 Data and Model Poisoning · LLM05 Improper Output Handling (вывод модели — недоверенный ввод: XSS, SQL) · LLM06 **Excessive Agency** · LLM07 System Prompt Leakage · LLM08 Vector and Embedding Weaknesses · LLM09 Misinformation · LLM10 Unbounded Consumption.
+      LLM01 Prompt Injection (прямая и **косвенная** — через документы, письма, веб) · LLM02 Sensitive Information Disclosure · LLM03 **Excessive Agency** · LLM04 Supply Chain · LLM05 Data and Model Poisoning · LLM06 Unbounded Consumption · LLM07 Misinformation · LLM08 Hidden Context Exposure · LLM09 Vector and Embedding Weaknesses · LLM10 Improper Output Handling (вывод модели — недоверенный ввод: XSS, SQL). Это редакция 2026: в редакции 2025 номера были другими.
       Главные меры: минимизация данных в индексе, ACL при поиске, минимальные права инструментов, подтверждение действий, валидация вывода, лимиты, red teaming. Просьба «никогда не делай X» в системном промпте — не защита.
   - title: Стоимость и latency
     body: |

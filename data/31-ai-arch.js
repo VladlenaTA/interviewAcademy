@@ -546,12 +546,12 @@ ACADEMY.add([
     "explain": "Faithfulness (Ragas и аналоги) — доля утверждений ответа, подтверждаемых контекстом. Context recall — нашёл ли retrieval нужное."
    },
    {
-    "q": "Что из этого входит в OWASP Top 10 for LLM Applications 2025? (несколько)",
+    "q": "Что из этого входит в OWASP Top 10 for LLM Applications 2026? (несколько)",
     "options": [
      "Prompt Injection",
      "Sensitive Information Disclosure",
      "Excessive Agency",
-     "System Prompt Leakage",
+     "Hidden Context Exposure",
      "SQL Injection"
     ],
     "correct": [
@@ -560,7 +560,7 @@ ACADEMY.add([
      2,
      3
     ],
-    "explain": "В версии 2025 — Prompt Injection, Sensitive Information Disclosure, Supply Chain, Data and Model Poisoning, Improper Output Handling, Excessive Agency, System Prompt Leakage, Vector and Embedding Weaknesses, Misinformation, Unbounded Consumption. SQL injection — классический веб-риск (хотя improper output handling может к нему привести).",
+    "explain": "В версии 2026 — Prompt Injection, Sensitive Information Disclosure, Excessive Agency, Supply Chain, Data and Model Poisoning, Unbounded Consumption, Misinformation, Hidden Context Exposure, Vector and Embedding Weaknesses, Improper Output Handling. SQL injection — классический веб-риск (хотя improper output handling может к нему привести).",
     "followup": {
      "q": "Как Improper Output Handling связан с классическими уязвимостями?",
      "a": "Если вывод модели без проверки вставляется в SQL, HTML, shell — получаем SQL injection, XSS, RCE. Вывод LLM — недоверенный ввод."
@@ -703,11 +703,11 @@ ACADEMY.add([
     "b": "Избыточная функциональность, права или автономия у LLM-системы. Лечение — минимальные права, узкие инструменты, подтверждение человеком для значимых действий, лимиты."
    },
    {
-    "f": "Unbounded Consumption (OWASP LLM 2025)",
+    "f": "Unbounded Consumption (OWASP LLM 2026)",
     "b": "Неограниченный расход ресурсов (токены, вызовы, стоимость) — DoS и «denial of wallet». Лечение — лимиты, квоты, бюджеты, rate limiting."
    },
    {
-    "f": "Vector and Embedding Weaknesses (OWASP LLM 2025)",
+    "f": "Vector and Embedding Weaknesses (OWASP LLM 2026)",
     "b": "Риски векторных хранилищ — утечка через отсутствие ACL, отравление индекса, инверсия эмбеддингов. Лечение — разграничение доступа при поиске, контроль источников."
    },
    {

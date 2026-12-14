@@ -186,3 +186,16 @@ abbr.gl:hover::after,abbr.gl:focus::after{content:attr(data-tip);position:absolu
 .gl-row{padding:8px 0;border-bottom:1px solid var(--line)}
 .gl-letter{margin:18px 0 4px;color:var(--muted)}
 #glq{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text);font-size:1rem}
+
+.memo-bar{margin:8px 0;gap:8px}
+.memo .mr{display:none;gap:8px;margin-top:6px}
+.memo.recall .mr{display:flex;flex-wrap:wrap}
+.memo.recall .mp{display:none}
+.memo.recall li.shown .mp{display:inline}
+.memo.recall [data-mark]{display:none}
+.memo.recall li.shown [data-mark]{display:inline-block}
+.memo.recall li.shown [data-show]{display:none}
+.memo.recall li.ok [data-mark="1"]{border-color:var(--ok);color:var(--ok)}
+.memo.recall li.no [data-mark="0"]{border-color:var(--bad);color:var(--bad)}
+details.more{margin-top:8px}
+details.more>summary{cursor:pointer;font-weight:600}
