@@ -90,6 +90,7 @@ for (const it of items) {
     if (it.id === 'arch-payments') { await ev(`document.querySelectorAll('details').forEach(d=>d.open=true)`); await shot('03-case-summary', 1280, 1500); }
   }
   if (it.type === 'lesson') {
+    for (let k = 0; k < 30; k++) { await click('[data-to]'); await click('[data-tf]'); const c = await click('[data-tcheck]'); if (!c) break; await sleep(40); }
     for (let k = 0; k < 80; k++) { const c = await click('[data-open],[data-lfu]'); if (!c) break; await sleep(30); }
     const done = await ev(`!!document.querySelector('.tag.done')`);
     if (!done) problems.push(`${it.id}: урок не засчитан после открытия всех ответов`);

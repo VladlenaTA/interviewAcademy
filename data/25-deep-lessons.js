@@ -469,7 +469,7 @@ ACADEMY.add([
   "time": 30,
   "title": "LLM для аналитика: как это работает, промпты, ограничения, безопасная работа",
   "summary": "Токены, контекст, temperature, техники промптинга, галлюцинации и как встроить LLM в работу аналитика.",
-  "next": "lesson/ai-l-rag-agents",
+  "next": "lesson/ai-a-prompting",
   "sources": [
    "anthropicprompt",
    "anthropicagents",
@@ -525,7 +525,7 @@ ACADEMY.add([
   "time": 35,
   "title": "LLM в архитектуре: RAG, агенты, guardrails, оценка качества, стоимость",
   "summary": "Всё, что спрашивают у архитектора про LLM-системы, в одном уроке.",
-  "next": "block/ai-arch",
+  "next": "lesson/ai-r-app-arch",
   "sources": [
    "rag",
    "react",

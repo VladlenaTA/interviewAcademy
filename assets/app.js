@@ -434,12 +434,17 @@
     var it = byId(id); if (!it) return notFound();
     touch(id);
     var st = S.lessons[id] = S.lessons[id] || { open: {}, fu: {}, ans: {} };
-    var secs = it.sections || [], checks = it.checks || [];
+    var secs = it.sections || [], checks = it.checks || [], ltasks = it.tasks || [];
     var html = '<p><a href="#/block/' + it.block + '">← ' + block(it.block).name + '</a></p><h1>' + esc(it.title) + '</h1>' +
       '<div class="tags"><span class="tag t-lesson">Урок</span>' + (it.time ? '<span class="tag">~' + it.time + ' мин</span>' : '') + (it.level ? '<span class="tag">' + esc(it.level) + '</span>' : '') + '</div>' +
       (it.summary ? '<p class="muted">' + esc(it.summary) + '</p>' : '');
-    if (secs.length > 2) html += '<div class="panel"><div class="label">Содержание</div><ol>' + secs.map(function (x, i) { return '<li><a href="javascript:void(0)" data-sec="' + i + '">' + esc(x.title) + '</a></li>'; }).join('') + '<li><a href="javascript:void(0)" data-sec="checks">Проверь себя</a></li></ol></div>';
+    if (secs.length > 2) html += '<div class="panel"><div class="label">Содержание</div><ol>' + secs.map(function (x, i) { return '<li><a href="javascript:void(0)" data-sec="' + i + '">' + esc(x.title) + '</a></li>'; }).join('') + (ltasks.length ? '<li><a href="javascript:void(0)" data-sec="practice">Практика</a></li>' : '') + '<li><a href="javascript:void(0)" data-sec="checks">Проверь себя</a></li></ol></div>';
     secs.forEach(function (x, i) { html += '<div class="panel" id="sec-' + i + '"><h2 style="margin-top:0">' + (i + 1) + '. ' + esc(x.title) + '</h2>' + md(x.body) + diagramsBox(x.diagrams) + '</div>'; });
+    st.tk = st.tk || {};
+    if (ltasks.length) {
+      html += '<h2 id="sec-practice">Практика</h2><p class="muted small">Задания проверяются автоматически. Ответ хранится в курсе, проверка идёт прямо в браузере.</p>';
+      ltasks.forEach(function (tk, i) { var ts = st.tk[i] = st.tk[i] || taskInit(tk, id + ':L' + i); html += '<div data-lt="' + i + '">' + taskHTML(tk, ts, !!ts.done, id + ':L' + i) + '</div>'; });
+    }
     if (checks.length) {
       html += '<h2 id="sec-checks">Проверь себя</h2><p class="muted small">Сначала ответьте своими словами, потом откройте ответ. После ответа интервьюер задаст доп. вопрос.</p>';
       checks.forEach(function (c, i) {
@@ -458,14 +463,15 @@
         html += '</div>';
       });
     }
-    var allOpen = checks.every(function (c, i) { return st.open[i]; });
+    var allOpen = checks.every(function (c, i) { return st.open[i]; }) && ltasks.every(function (tk, i) { return st.tk[i] && st.tk[i].done; });
     if (allOpen && !st.done) { st.done = 1; save(); }
-    html += sourcesBox(it.sources) + '<div class="row" style="margin-top:14px">' + (st.done ? '<span class="tag done">✓ урок пройден</span>' : '<span class="muted small">Урок засчитывается, когда открыты все ответы «Проверь себя».</span>') +
+    html += sourcesBox(it.sources) + '<div class="row" style="margin-top:14px">' + (st.done ? '<span class="tag done">✓ урок пройден</span>' : '<span class="muted small">Урок засчитывается, когда выполнена практика и открыты все ответы «Проверь себя».</span>') +
       (it.next ? '<a class="btn" href="#/' + it.next + '">Дальше →</a>' : '') + '</div>';
     var y = window.scrollY;
     h(html);
     if (viewLesson.keep) { window.scrollTo(0, y); viewLesson.keep = false; }
     document.querySelectorAll('[data-sec]').forEach(function (a) { a.onclick = function () { var el = document.getElementById('sec-' + a.dataset.sec); if (el) el.scrollIntoView({ behavior: 'smooth' }); }; });
+    document.querySelectorAll('[data-lt]').forEach(function (box) { var i = +box.dataset.lt; taskBind(box, ltasks[i], st.tk[i], function () { save(); viewLesson.keep = true; viewLesson(id); }, function () { save(); viewLesson.keep = true; viewLesson(id); }); });
     document.querySelectorAll('.lans').forEach(function (t) { t.oninput = function () { st.ans[t.dataset.i] = t.value; save(); }; });
     document.querySelectorAll('[data-open]').forEach(function (b) { b.onclick = function () { st.open[b.dataset.open] = 1; save(); viewLesson.keep = true; viewLesson(id); }; });
     document.querySelectorAll('[data-lfu]').forEach(function (b) { b.onclick = function () { st.fu[b.dataset.lfu] = 1; save(); viewLesson.keep = true; viewLesson(id); }; });

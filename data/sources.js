@@ -1,5 +1,9 @@
 /* Реестр источников. Ключ используется в поле sources материалов. */
 ACADEMY.addSources({
+  mtbench: { title: 'Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena (arXiv:2306.05685)', author: 'Zheng et al.', year: 2023, url: 'https://arxiv.org/abs/2306.05685', note: 'Смещения LLM-судьи: позиция, многословность, предпочтение своих ответов.' },
+  anthropicctx: { title: 'Effective context engineering for AI agents', author: 'Anthropic Engineering', year: 2025, url: 'https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents' },
+  llmfds: { title: 'Exploring the Use of LLMs for Requirements Specification in an IT Consulting Company (arXiv:2507.19113)', author: 'Lero / arXiv', year: 2025, url: 'https://arxiv.org/abs/2507.19113' },
+  ba10llm: { title: '10 Practical Ways Business Analysts Can Use LLMs', author: 'Modern Analyst', url: 'https://modernanalyst.com/Resources/Articles/tabid/115/ID/7070/10-Practical-Ways-Business-Analysts-Can-Use-LLMs.aspx' },
   dmbok: { title: 'DAMA-DMBOK: Data Management Body of Knowledge, 2nd Edition', author: 'DAMA International', year: 2017, note: '11 областей управления данными: качество, MDM, метаданные, DWH, безопасность и др.' },
   kimball: { title: 'The Data Warehouse Toolkit, 3rd Edition', author: 'Ralph Kimball, Margy Ross', year: 2013, note: 'Размерное моделирование: факты, измерения, звезда, SCD.' },
   datacontracts: { title: 'Driving Data Quality with Data Contracts', author: 'Andrew Jones', year: 2023 },

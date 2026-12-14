@@ -25,6 +25,8 @@ def validate(it, src, sources, diagrams):
     for sec in it.get('sections', []) or []:
         if not sec.get('title') or not sec.get('body'): err.append(f'{src}: {it["id"]} раздел без title/body')
         ds += sec.get('diagrams', []) or []
+    for i, tk in enumerate(it.get('tasks', []) or []):
+        err.extend(validate_task(tk, f'{src}: {it.get("id")} задание {i}'))
     if it.get('next') and not str(it['next']).split('/')[0] in TYPES | {'block'}: err.append(f'{src}: {it["id"]} странный next')
     for st in it.get('stages', []) or []:
         for k in ['title', 'prompt', 'answer']:
@@ -41,6 +43,9 @@ def validate(it, src, sources, diagrams):
 
 def validate_task(tk, where):
     err, t = [], tk.get('type')
+    if t == 'classify':
+        for x in tk.get('items') or []:
+            if isinstance(x.get('b'), str) and x['b'].strip().isdigit(): x['b'] = int(x['b'])
     if t == 'choice':
         if not tk.get('options') or not any(o.get('ok') for o in tk['options']): err.append(f'{where}: choice без верного варианта')
     elif t == 'order':
