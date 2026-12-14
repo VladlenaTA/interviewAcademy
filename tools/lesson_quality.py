@@ -19,9 +19,17 @@ def has_visual(sec):
     return bool(sec.get('diagrams')) or bool(re.search(r'^\s*\|.+\|', txt, re.M)) or '~~~' in txt
 def check_section(sec):
     probs = []
-    n = len(sentences((sec.get('body') or '') + '\n' + (sec.get('theory') or '')))
+    ang = '\n'.join((sec.get('angles') or {}).values() if sec.get('angles') else [])
+    n = len(sentences((sec.get('body') or '') + '\n' + (sec.get('theory') or '') + '\n' + ang))
     if n < MIN_SENT: probs.append(f'теории {n} предл.')
     inds = {e.get('industry') for e in sec.get('examples') or [] if e.get('text')}
     if len(inds) < 2: probs.append(f'примеров из отраслей: {len(inds)}')
     if not has_visual(sec): probs.append('нет наглядного материала')
     return probs
+
+def theory_overlap(sec):
+    """Доля слов theory, которые уже есть в body: высокая доля — пересказ, а не новая теория."""
+    st = lambda t: {w.lower()[:5] for w in re.findall(r'[A-Za-zА-Яа-яЁё]{4,}', t or '')}
+    a, b = st(sec.get('theory')), st(sec.get('body'))
+    return len(a & b) / len(a) if a else 0.0
+MAX_OVERLAP = 0.5

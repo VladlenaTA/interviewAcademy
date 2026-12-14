@@ -252,6 +252,13 @@
         (s.author ? ' — ' + esc(s.author) : '') + (s.year ? ' (' + s.year + ')' : '') + '</li>';
     }).join('') + '</ul></details>';
   }
+  function anglesBox(a) {
+    if (!a) return '';
+    var rows = [['why', '💡 Почему так'], ['ask', '🎤 Как спросят на собеседовании'], ['mistake', '⚠️ Типичная ошибка кандидата']];
+    return '<div class="angles">' + rows.filter(function (r) { return a[r[0]]; }).map(function (r) {
+      return '<div class="ang ang-' + r[0] + '"><div class="ang-h">' + r[1] + '</div>' + md(a[r[0]]) + '</div>';
+    }).join('') + '</div>';
+  }
   function examplesBox(list) {
     if (!list || !list.length) return '';
     return '<div class="examples"><div class="label">Примеры из разных отраслей</div>' + list.map(function (e) {
@@ -490,7 +497,7 @@
     if (pos.sec > 0 && !st.done && !viewLesson.keep && !/[?&]sec=/.test(location.hash)) html += '<div class="panel resume"><b>Вы остановились на разделе ' + (pos.sec + 1) + ': «' + esc((secs[pos.sec] || {}).title || '') + '».</b> <button class="btn" id="goresume">Продолжить с этого места</button></div>';
     html += memoBox(it, st.done);
     if (secs.length > 2) html += '<div class="panel"><div class="label">Содержание</div><ol>' + secs.map(function (x, i) { return '<li><a href="javascript:void(0)" data-sec="' + i + '">' + esc(x.title) + '</a></li>'; }).join('') + (ltasks.length ? '<li><a href="javascript:void(0)" data-sec="practice">Практика</a></li>' : '') + '<li><a href="javascript:void(0)" data-sec="checks">Проверь себя</a></li></ol></div>';
-    secs.forEach(function (x, i) { html += '<div class="panel lsec' + (rd[i] ? ' isread' : '') + '" id="sec-' + i + '" data-si="' + i + '"><h2 style="margin-top:0">' + (i + 1) + '. ' + esc(x.title) + (rd[i] ? ' <span class="tag done small">прочитано</span>' : '') + '</h2>' + md(x.body) + (x.theory ? md(x.theory) : '') + examplesBox(x.examples) + diagramsBox(x.diagrams, true) + '</div>'; });
+    secs.forEach(function (x, i) { html += '<div class="panel lsec' + (rd[i] ? ' isread' : '') + '" id="sec-' + i + '" data-si="' + i + '"><h2 style="margin-top:0">' + (i + 1) + '. ' + esc(x.title) + (rd[i] ? ' <span class="tag done small">прочитано</span>' : '') + '</h2>' + md(x.body) + (x.theory ? md(x.theory) : '') + anglesBox(x.angles) + examplesBox(x.examples) + diagramsBox(x.diagrams, true) + '</div>'; });
     st.tk = st.tk || {};
     if (ltasks.length) {
       html += '<h2 id="sec-practice">Практика</h2><p class="muted small">Задания проверяются автоматически. Ответ хранится в курсе, проверка идёт прямо в браузере.</p>';

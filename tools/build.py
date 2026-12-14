@@ -7,7 +7,7 @@
 """
 import json, re, sys, os, pathlib, yaml
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from lesson_quality import check_section
+from lesson_quality import check_section, theory_overlap, MAX_OVERLAP
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CONTENT, DATA = ROOT / 'content', ROOT / 'data'
@@ -119,6 +119,25 @@ def apply_depth(it, depth, errors):
         if patch.get('diagrams'): sec['diagrams'] = list(dict.fromkeys((sec.get('diagrams') or []) + patch['diagrams']))
         if patch.get('visual'): sec['visual'] = patch['visual']
 
+def load_angles():
+    """content/angles/*.yaml: id урока → номер раздела → why/ask/mistake («Почему так / Как спросят / Типичная ошибка»)."""
+    res = {}
+    for f in sorted((CONTENT / 'angles').glob('*.yaml')) if (CONTENT / 'angles').exists() else []:
+        d = yaml.safe_load(quote_plain(f.read_text(encoding='utf-8'))) or {}
+        for lid, secs in d.items():
+            for idx, a in (secs or {}).items(): res[(lid, idx)] = (f.name, a)
+    return res
+
+def apply_angles(it, angles, errors):
+    for i, sec in enumerate(it.get('sections') or []):
+        k = (it.get('id'), i)
+        if k not in angles: continue
+        fname, a = angles.pop(k)
+        miss = [x for x in ('why', 'ask', 'mistake') if not a.get(x)]
+        if miss: errors.append(f'angles/{fname}: {k[0]}#{i} нет {miss}')
+        sec['angles'] = {x: a.get(x) for x in ('why', 'ask', 'mistake')}
+        sec.pop('theory', None)  # пересказ таблицы заменён углами подачи
+
 def apply_tasks(it, tasks, errors):
     if it.get('id') not in tasks: return
     fname, stages = tasks.pop(it['id'])
@@ -134,7 +153,7 @@ def apply_tasks(it, tasks, errors):
             it.setdefault('tasks', [])
             errors.extend(validate_task(tk, where)); it['tasks'].append(tk)
 
-KEYS = 'body|f|b|x|xa|q|a|explain|expect|title|summary|prompt|answer|intro|context|takeaways|level|t|why|label|distractors|industry|text|theory|title_check'
+KEYS = 'body|f|b|x|xa|q|a|explain|expect|title|summary|prompt|answer|intro|context|takeaways|level|t|why|label|distractors|industry|text|theory|title_check|ask|mistake'
 LINE = re.compile(r'^(\s*(?:- )?(?:' + KEYS + r'): )(.+)$')
 
 def quote_plain(text):
@@ -180,6 +199,7 @@ def main():
     tasks = load_tasks()
     extras = load_extras()
     depth = load_depth()
+    angles = load_angles()
     quality = []
     for f in sorted(CONTENT.glob('*.yaml')):
         items = yaml.safe_load(quote_plain(f.read_text(encoding='utf-8'))) or []
@@ -187,11 +207,14 @@ def main():
             apply_tasks(it, tasks, errors)
             apply_extras(it, extras, errors)
             apply_depth(it, depth, errors)
+            apply_angles(it, angles, errors)
             if it.get('type') == 'lesson' and not it.get('memo'): it['memo'] = make_memo(it)
             if it.get('type') == 'lesson' and it.get('block') != 'me':
                 for i, sec in enumerate(it.get('sections') or []):
                     if sec.get('kind') == 'example' or sec.get('title', '').startswith(('Пример из практики', 'Иллюстрация')): continue
                     p = check_section(sec)
+                    ov = theory_overlap(sec)
+                    if ov >= MAX_OVERLAP: p.append(f'theory на {ov:.0%} повторяет текст раздела — замените углами подачи (content/angles)')
                     if p: quality.append(f'{it["id"]}#{i} «{sec["title"][:40]}»: ' + ', '.join(p))
             errors += validate(it, f.name, sources, diagrams)
             if it.get('id') in ids: errors.append(f'{f.name}: дубликат id {it.get("id")}')
@@ -221,6 +244,7 @@ def main():
     idx.write_text(html, encoding='utf-8')
     for k in sorted(stats): print(f'{k[0]:12} {k[1]:6} {stats[k]}')
     print('Всего материалов:', sum(stats.values()))
+    for k in angles: errors.append(f'angles/{angles[k][0]}: нет урока или раздела {k[0]}#{k[1]}')
     for lid in depth: errors.append(f'depth/{depth[lid][0]}: нет урока {lid}')
     if quality:
         print(f'\nКАЧЕСТВО УРОКОВ: {len(quality)} разделов не дотягивают (≥6 предложений, примеры из ≥2 отраслей, наглядность):')
