@@ -55,6 +55,12 @@ def validate_task(tk, where):
                 err.append(f'{where}: «{bs}» — похоже, запятая разрезала элемент (возьмите в кавычки)')
     if t == 'choice':
         if not tk.get('options') or not any(o.get('ok') for o in tk['options']): err.append(f'{where}: choice без верного варианта')
+        else:
+            ok = [o for o in tk['options'] if o.get('ok')]; bad = [o for o in tk['options'] if not o.get('ok')]
+            if len(ok) > 1 and len(bad) < 2: err.append(f'{where}: «выберите все» — нужно минимум 2 неверных варианта (сейчас {len(bad)})')
+            if len(ok) == 1 and bad:
+                r = len(ok[0]['t']) / (sum(len(o['t']) for o in bad) / len(bad))
+                if r > 1.6: err.append(f'{where}: верный вариант в {r:.1f} раза длиннее неверных — выдаёт ответ, выровняйте длину')
     elif t == 'order':
         if len(tk.get('items') or []) < 3: err.append(f'{where}: order меньше 3 шагов')
     elif t == 'match':
