@@ -1,5 +1,8 @@
 /* Реестр источников. Ключ используется в поле sources материалов. */
 ACADEMY.addSources({
+  rfc9293: { title: 'RFC 9293 — Transmission Control Protocol (TCP)', author: 'IETF', year: 2022, url: 'https://www.rfc-editor.org/rfc/rfc9293' },
+  rfc5681: { title: 'RFC 5681 — TCP Congestion Control', author: 'IETF', year: 2009, url: 'https://www.rfc-editor.org/rfc/rfc5681' },
+  grpcdocs: { title: 'gRPC Documentation: Core concepts, Deadlines, gRPC-Web', author: 'gRPC Authors / CNCF', url: 'https://grpc.io/docs/' },
   babok: { title: 'BABOK Guide v3 (A Guide to the Business Analysis Body of Knowledge)', author: 'IIBA', year: 2015, url: 'https://www.iiba.org/career-resources/a-business-analysis-professionals-foundation-for-success/babok/' },
   wiegers: { title: 'Software Requirements, 3rd Edition', author: 'Karl Wiegers, Joy Beatty', year: 2013, note: 'Классика по требованиям: бизнес/пользовательские/функциональные требования, NFR, приоритизация, трассировка.' },
   cockburn: { title: 'Writing Effective Use Cases', author: 'Alistair Cockburn', year: 2000 },

@@ -19,11 +19,11 @@ button{font:inherit;cursor:pointer}
 header.top{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;padding:8px 16px;flex-wrap:wrap}
 header.top .logo{font-weight:700;font-size:18px;color:var(--text);white-space:nowrap}
 header.top .logo span{color:var(--acc)}
-header.top nav{display:flex;gap:4px;flex-wrap:wrap}
-header.top nav a{padding:6px 8px;white-space:nowrap;border-radius:8px;color:var(--muted);font-size:14px}
+header.top nav{display:flex;gap:2px;flex-wrap:wrap}
+header.top nav a{padding:6px 6px;white-space:nowrap;border-radius:8px;color:var(--muted);font-size:14px}
 header.top nav a.on,header.top nav a:hover{background:var(--acc2);color:var(--acc);text-decoration:none}
 header.top .sp{flex:1}
-header.top input[type=search]{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);width:150px}
+header.top input[type=search]{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);width:130px}
 .iconbtn{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:8px;padding:6px 10px}
 main{max-width:1100px;margin:0 auto;padding:20px 16px 80px}
 h1{font-size:26px;margin:4px 0 12px} h2{font-size:21px;margin:22px 0 10px} h3{font-size:17px;margin:16px 0 8px}
@@ -123,3 +123,4 @@ hr{border:0;border-top:1px solid var(--line);margin:18px 0}
   .panel{padding:14px}
 }
 @media print{header.top,.btn,.stepper{display:none}.layout{display:block}}
+@media (min-width:761px) and (max-width:1360px){header.top nav a{font-size:13px;padding:6px 5px}header.top .logo{font-size:16px}}

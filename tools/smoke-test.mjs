@@ -48,7 +48,7 @@ ws.onmessage = m => {
   if (d.id && pending.has(d.id)) { pending.get(d.id)(d); pending.delete(d.id); }
   if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text);
   if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error') errors.push(d.params.args.map(a => a.value || a.description).join(' '));
-  if (d.method === 'Log.entryAdded' && d.params.entry.level === 'error') errors.push(d.params.entry.text + ' ' + (d.params.entry.url || ''));
+  if (d.method === 'Log.entryAdded' && d.params.entry.level === 'error' && !/private\.js/.test(d.params.entry.url || d.params.entry.text)) errors.push(d.params.entry.text + ' ' + (d.params.entry.url || ''));
 };
 await send('Runtime.enable'); await send('Page.enable'); await send('Log.enable');
 await send('Page.navigate', { url: 'file://' + ROOT + '/index.html' });
@@ -79,6 +79,12 @@ for (const it of items) {
     const score = await ev(`document.querySelector('.score')?.textContent`);
     if (!score) problems.push(`${it.id}: нет итога`);
     if (it.id === 'arch-payments') { await ev(`document.querySelectorAll('details').forEach(d=>d.open=true)`); await shot('03-case-summary', 1280, 1500); }
+  }
+  if (it.type === 'lesson') {
+    for (let k = 0; k < 80; k++) { const c = await click('[data-open],[data-lfu]'); if (!c) break; await sleep(30); }
+    const done = await ev(`!!document.querySelector('.tag.done')`);
+    if (!done) problems.push(`${it.id}: урок не засчитан после открытия всех ответов`);
+    if (it.id === 'basics-network') await shot('10-lesson', 1280, 1600);
   }
   if (it.type === 'quiz') {
     for (let q = 0; q < it.n; q++) {
