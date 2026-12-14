@@ -1,5 +1,13 @@
 /* Реестр источников. Ключ используется в поле sources материалов. */
 ACADEMY.addSources({
+  dmbok: { title: 'DAMA-DMBOK: Data Management Body of Knowledge, 2nd Edition', author: 'DAMA International', year: 2017, note: '11 областей управления данными: качество, MDM, метаданные, DWH, безопасность и др.' },
+  kimball: { title: 'The Data Warehouse Toolkit, 3rd Edition', author: 'Ralph Kimball, Margy Ross', year: 2013, note: 'Размерное моделирование: факты, измерения, звезда, SCD.' },
+  datacontracts: { title: 'Driving Data Quality with Data Contracts', author: 'Andrew Jones', year: 2023 },
+  eventstorming: { title: 'Introducing EventStorming', author: 'Alberto Brandolini', url: 'https://www.eventstorming.com/' },
+  nistabac: { title: 'NIST SP 800-162: Guide to Attribute Based Access Control (ABAC)', author: 'NIST', year: 2014, url: 'https://csrc.nist.gov/pubs/sp/800/162/upd2/final' },
+  nistrbac: { title: 'Role-Based Access Control (NIST RBAC model)', author: 'NIST CSRC', url: 'https://csrc.nist.gov/projects/role-based-access-control' },
+  pact: { title: 'Pact — consumer-driven contract testing (документация)', author: 'Pact Foundation', url: 'https://docs.pact.io/' },
+  kohavi: { title: 'Trustworthy Online Controlled Experiments: A Practical Guide to A/B Testing', author: 'Ron Kohavi, Diane Tang, Ya Xu', year: 2020 },
   rfc9293: { title: 'RFC 9293 — Transmission Control Protocol (TCP)', author: 'IETF', year: 2022, url: 'https://www.rfc-editor.org/rfc/rfc9293' },
   rfc5681: { title: 'RFC 5681 — TCP Congestion Control', author: 'IETF', year: 2009, url: 'https://www.rfc-editor.org/rfc/rfc5681' },
   grpcdocs: { title: 'gRPC Documentation: Core concepts, Deadlines, gRPC-Web', author: 'gRPC Authors / CNCF', url: 'https://grpc.io/docs/' },
