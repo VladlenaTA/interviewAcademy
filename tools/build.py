@@ -35,13 +35,26 @@ def validate(it, src, sources, diagrams):
             if not all(isinstance(x, int) and 0 <= x < n for x in cs): err.append(f'{src}: {it["id"]} плохой correct в «{q.get("q","")[:40]}»')
     return err
 
+KEYS = 'f|b|x|xa|q|a|explain|expect|title|summary|prompt|answer|intro|context|takeaways|level'
+LINE = re.compile(r'^(\s*(?:- )?(?:' + KEYS + r'): )(.+)$')
+
+def quote_plain(text):
+    """Разрешает писать в YAML значения с двоеточиями без кавычек: оборачивает их в кавычки."""
+    out = []
+    for line in text.split('\n'):
+        m = LINE.match(line)
+        if m and not re.match(r'^[|>"\'\[{]', m.group(2)):
+            line = m.group(1) + json.dumps(m.group(2), ensure_ascii=False)
+        out.append(line)
+    return '\n'.join(out)
+
 def main():
     srcjs = (DATA / 'sources.js').read_text(encoding='utf-8')
     sources = set(re.findall(r'^\s{2}([a-z0-9]+):\s*\{', srcjs, re.M))
     diagrams = set(p.stem for p in (ROOT / 'diagrams').glob('*.svg'))
     files, ids, errors, stats = [], set(), [], {}
     for f in sorted(CONTENT.glob('*.yaml')):
-        items = yaml.safe_load(f.read_text(encoding='utf-8')) or []
+        items = yaml.safe_load(quote_plain(f.read_text(encoding='utf-8'))) or []
         for it in items:
             errors += validate(it, f.name, sources, diagrams)
             if it.get('id') in ids: errors.append(f'{f.name}: дубликат id {it.get("id")}')
