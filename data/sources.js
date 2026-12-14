@@ -13,6 +13,7 @@ ACADEMY.addSources({
   saml: { title: 'SAML 2.0 Technical Overview', author: 'OASIS', year: 2008, url: 'https://docs.oasis-open.org/security/saml/Post2.0/sstc-saml-tech-overview-2.0.html' },
   chzoffline: { title: 'Офлайн-проверка на кассах: локальный модуль Честного знака', author: 'Честный знак (ЦРПТ)', year: 2025, url: 'https://markirovka.ru/community/rezhim-proverok-na-kassakh/oflayn-proverka-na-kassakh-lokalnyy-modul-chz' },
   nalogcorr: { title: 'ФНС: как исправить ошибку в кассовом чеке (ФФД 1.05, 1.1, 1.2)', author: 'ФНС России', year: 2022, url: 'https://www.nalog.gov.ru/rn28/news/activities_fts/12222712/' },
+  fz357: { title: 'ФНС: изменения в законодательство о ККТ (357-ФЗ от 30.11.2026)', author: 'ФНС России', year: 2026, url: 'https://www.nalog.gov.ru/rn77/news/activities_fts/16680514/' },
   kktcorr: { title: 'Чек коррекции: исправляем ошибки правильно', author: 'Контур.Маркет', year: 2025, url: 'https://kontur.ru/market/spravka/22786-chek_korrekcii_ispravlyaem_oshibki_pravilno' },
   rfc9745: { title: 'RFC 9745: The Deprecation HTTP Response Header Field', author: 'IETF', year: 2025, url: 'https://www.rfc-editor.org/rfc/rfc9745' },
   rfc8594: { title: 'RFC 8594: The Sunset HTTP Header Field', author: 'IETF', year: 2019, url: 'https://www.rfc-editor.org/rfc/rfc8594' },
