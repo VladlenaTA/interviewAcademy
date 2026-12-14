@@ -39,7 +39,55 @@ def validate(it, src, sources, diagrams):
             if not all(isinstance(x, int) and 0 <= x < n for x in cs): err.append(f'{src}: {it["id"]} плохой correct в «{q.get("q","")[:40]}»')
     return err
 
-KEYS = 'body|f|b|x|xa|q|a|explain|expect|title|summary|prompt|answer|intro|context|takeaways|level'
+def validate_task(tk, where):
+    err, t = [], tk.get('type')
+    if t == 'choice':
+        if not tk.get('options') or not any(o.get('ok') for o in tk['options']): err.append(f'{where}: choice без верного варианта')
+    elif t == 'order':
+        if len(tk.get('items') or []) < 3: err.append(f'{where}: order меньше 3 шагов')
+    elif t == 'match':
+        if len(tk.get('pairs') or []) < 2 or not all(isinstance(p, list) and len(p) == 2 for p in tk['pairs']): err.append(f'{where}: match плохие pairs')
+    elif t == 'classify':
+        nb = len(tk.get('buckets') or [])
+        if nb < 2 or not all(isinstance(x.get('b'), int) and 0 <= x['b'] < nb for x in tk.get('items') or [{}]): err.append(f'{where}: classify плохие buckets/items')
+    elif t == 'assemble':
+        blocks = set(tk.get('blocks') or []); ids = set()
+        for sl in tk.get('slots') or []:
+            ids.add(sl.get('id'))
+            if not sl.get('ok') or sl['ok'][0] not in blocks: err.append(f'{where}: слот {sl.get("id")} — верного блока нет в палитре')
+        for row in tk.get('layout') or []:
+            for c in row:
+                if c not in ('->', '<->', '↓') and not str(c).startswith('=') and c not in ids: err.append(f'{where}: в layout неизвестная ячейка {c}')
+        if len(blocks) <= len(ids): err.append(f'{where}: в палитре нет лишних блоков')
+    elif t == 'fix':
+        if not any(l.get('bad') for l in tk.get('lines') or []): err.append(f'{where}: fix без ошибочных строк')
+    else: err.append(f'{where}: неизвестный тип задания {t}')
+    return err
+
+def load_tasks():
+    tasks = {}
+    for f in sorted((CONTENT / 'tasks').glob('*.yaml')) if (CONTENT / 'tasks').exists() else []:
+        d = yaml.safe_load(quote_plain(f.read_text(encoding='utf-8'))) or {}
+        for cid, stages in d.items():
+            tasks[cid] = (f.name, stages)
+    return tasks
+
+def apply_tasks(it, tasks, errors):
+    if it.get('id') not in tasks: return
+    fname, stages = tasks.pop(it['id'])
+    for idx, tk in (stages or {}).items():
+        where = f'tasks/{fname}: {it["id"]}#{idx}'
+        if tk.get('type') == 'classify':
+            for x in tk.get('items') or []:
+                if isinstance(x.get('b'), str) and x['b'].strip().isdigit(): x['b'] = int(x['b'])
+        if it.get('type') == 'case':
+            if not isinstance(idx, int) or idx >= len(it['stages']): errors.append(f'{where}: нет такого этапа'); continue
+            errors.extend(validate_task(tk, where)); it['stages'][idx]['task'] = tk
+        elif it.get('type') == 'lesson':
+            it.setdefault('tasks', [])
+            errors.extend(validate_task(tk, where)); it['tasks'].append(tk)
+
+KEYS = 'body|f|b|x|xa|q|a|explain|expect|title|summary|prompt|answer|intro|context|takeaways|level|t|why|label|distractors'
 LINE = re.compile(r'^(\s*(?:- )?(?:' + KEYS + r'): )(.+)$')
 
 def quote_plain(text):
@@ -57,9 +105,11 @@ def main():
     sources = set(re.findall(r'^\s{2}([a-z0-9]+):\s*\{', srcjs, re.M))
     diagrams = set(p.stem for p in (ROOT / 'diagrams').glob('*.svg'))
     files, ids, errors, stats = [], set(), [], {}
+    tasks = load_tasks()
     for f in sorted(CONTENT.glob('*.yaml')):
         items = yaml.safe_load(quote_plain(f.read_text(encoding='utf-8'))) or []
         for it in items:
+            apply_tasks(it, tasks, errors)
             errors += validate(it, f.name, sources, diagrams)
             if it.get('id') in ids: errors.append(f'{f.name}: дубликат id {it.get("id")}')
             ids.add(it.get('id'))
@@ -88,6 +138,7 @@ def main():
     idx.write_text(html, encoding='utf-8')
     for k in sorted(stats): print(f'{k[0]:12} {k[1]:6} {stats[k]}')
     print('Всего материалов:', sum(stats.values()))
+    for cid in tasks: errors.append(f'tasks/{tasks[cid][0]}: нет материала {cid}')
     if errors:
         print('\nОШИБКИ:'); [print(' -', e) for e in errors]; sys.exit(1)
 

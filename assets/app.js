@@ -223,6 +223,119 @@
   }
 
   // ----- case runner -----
+  // ----- interactive tasks (auto-checked offline: the key lives in the data) -----
+  // Types: choice | order | match | classify | assemble | fix
+  function seeded(seed) { var h = 2166136261; for (var i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); } return function () { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 100000) / 100000; }; }
+  function shuffled(arr, seed) { var r = seeded(seed), a = arr.map(function (x, i) { return i; }); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } if (a.length > 1 && a.every(function (x, i) { return x === i; })) a.push(a.shift()); return a; }
+  var TASK_NAMES = { choice: 'Выбор ответа', order: 'Расставьте по порядку', match: 'Сопоставьте', classify: 'Разложите по группам', assemble: 'Соберите схему из блоков', fix: 'Найдите ошибки' };
+  function taskInit(tk, seed) {
+    if (tk.type === 'choice') return { sel: [] };
+    if (tk.type === 'order') return { order: shuffled(tk.items, seed) };
+    if (tk.type === 'match') return { pick: {} };
+    if (tk.type === 'classify') return { pick: {} };
+    if (tk.type === 'assemble') return { place: {}, held: null };
+    if (tk.type === 'fix') return { sel: [] };
+    return {};
+  }
+  function clamp01(x) { return Math.max(0, Math.min(1, x)); }
+  function taskScore(tk, ts) {
+    if (tk.type === 'choice') {
+      var ok = tk.options.map(function (o, i) { return o.ok ? i : -1; }).filter(function (i) { return i >= 0; });
+      var good = ts.sel.filter(function (i) { return tk.options[i].ok; }).length, bad = ts.sel.length - good;
+      return ok.length === 1 ? (good === 1 && bad === 0 ? 1 : 0) : clamp01((good - bad) / ok.length);
+    }
+    if (tk.type === 'order') return ts.order.filter(function (x, i) { return x === i; }).length / tk.items.length;
+    if (tk.type === 'match') return tk.pairs.filter(function (p, i) { return ts.pick[i] === p[1]; }).length / tk.pairs.length;
+    if (tk.type === 'classify') return tk.items.filter(function (x, i) { return ts.pick[i] === x.b; }).length / tk.items.length;
+    if (tk.type === 'assemble') return tk.slots.filter(function (s) { return (s.ok || []).indexOf(ts.place[s.id]) >= 0; }).length / tk.slots.length;
+    if (tk.type === 'fix') {
+      var nb = tk.lines.filter(function (l) { return l.bad; }).length;
+      var tp = ts.sel.filter(function (i) { return tk.lines[i].bad; }).length, fp = ts.sel.length - tp;
+      return nb ? clamp01((tp - 0.5 * fp) / nb) : (fp ? 0 : 1);
+    }
+    return 0;
+  }
+  function taskHTML(tk, ts, done, seed) {
+    var h = '<div class="task" data-tt="' + tk.type + '"><div class="label">🧩 ' + (TASK_NAMES[tk.type] || 'Задание') + '</div>' + (tk.q ? md(tk.q) : '');
+    if (tk.type === 'choice') {
+      var multi = tk.options.filter(function (o) { return o.ok; }).length > 1;
+      if (multi) h += '<div class="small muted">Несколько верных ответов.</div>';
+      shuffled(tk.options, seed).forEach(function (i) {
+        var o = tk.options[i], on = ts.sel.indexOf(i) >= 0, cls = 'opt';
+        if (done) cls += o.ok ? ' right' : (on ? ' wrong' : ' dim');
+        else if (on) cls += ' on';
+        h += '<button class="' + cls + '" data-to="' + i + '"' + (done ? ' disabled' : '') + '>' + (multi ? (on ? '☑ ' : '☐ ') : '') + inline(o.t) + (done && o.why && (on || o.ok) ? '<div class="small" style="margin-top:4px">' + inline(o.why) + '</div>' : '') + '</button>';
+      });
+    }
+    if (tk.type === 'order') {
+      h += '<ol class="tord">' + ts.order.map(function (x, pos) {
+        var cls = done ? (x === pos ? 'ok' : 'bad') : '';
+        return '<li class="' + cls + '"><span>' + inline(tk.items[x]) + (done && x !== pos ? ' <span class="small muted">(должно быть №' + (x + 1) + ')</span>' : '') + '</span>' +
+          (done ? '' : '<span class="tbtns"><button class="btn sec" data-up="' + pos + '"' + (pos === 0 ? ' disabled' : '') + '>↑</button><button class="btn sec" data-dn="' + pos + '"' + (pos === ts.order.length - 1 ? ' disabled' : '') + '>↓</button></span>') + '</li>';
+      }).join('') + '</ol>';
+    }
+    if (tk.type === 'match') {
+      var rights = tk.pairs.map(function (p) { return p[1]; }).concat(tk.extra || []);
+      var ord = shuffled(rights, seed + 'r');
+      h += '<div class="tmatch">' + tk.pairs.map(function (p, i) {
+        var v = ts.pick[i], ok = v === p[1];
+        return '<div class="trow' + (done ? (ok ? ' ok' : ' bad') : '') + '"><div>' + inline(p[0]) + '</div><div><select data-tm="' + i + '"' + (done ? ' disabled' : '') + '><option value="">— выберите —</option>' +
+          ord.map(function (j) { return '<option' + (v === rights[j] ? ' selected' : '') + '>' + esc(rights[j]) + '</option>'; }).join('') + '</select>' +
+          (done && !ok ? '<div class="small">Верно: ' + inline(p[1]) + '</div>' : '') + '</div></div>';
+      }).join('') + '</div>';
+    }
+    if (tk.type === 'classify') {
+      h += '<div class="tmatch">' + shuffled(tk.items, seed).map(function (i) {
+        var x = tk.items[i], v = ts.pick[i], ok = v === x.b;
+        return '<div class="trow' + (done ? (ok ? ' ok' : ' bad') : '') + '"><div>' + inline(x.t) + (done && x.why ? '<div class="small muted">' + inline(x.why) + '</div>' : '') + '</div><div class="seg">' +
+          tk.buckets.map(function (b, bi) { var c = v === bi ? ' on' : ''; if (done && bi === x.b) c += ' right'; return '<button class="chip' + c + '" data-tc="' + i + ':' + bi + '"' + (done ? ' disabled' : '') + '>' + esc(b) + '</button>'; }).join('') + '</div></div>';
+      }).join('') + '</div>';
+    }
+    if (tk.type === 'assemble') {
+      var used = {}; for (var k in ts.place) if (ts.place[k]) used[ts.place[k]] = 1;
+      var slotById = {}; tk.slots.forEach(function (s) { slotById[s.id] = s; });
+      var rows = tk.layout || tk.slots.map(function (s) { return [s.id]; });
+      h += '<div class="small muted">Нажмите на блок в палитре, затем на пустую ячейку схемы. Нажатие на заполненную ячейку возвращает блок в палитру. В палитре есть лишние блоки.</div>';
+      if (!done) h += '<div class="palette">' + shuffled(tk.blocks, seed).map(function (i) { var b = tk.blocks[i]; return '<button class="blk' + (used[b] ? ' used' : '') + (ts.held === b ? ' held' : '') + '" data-tb="' + esc(b) + '"' + (used[b] ? ' disabled' : '') + '>' + esc(b) + '</button>'; }).join('') + '</div>';
+      h += '<div class="board">' + rows.map(function (r) {
+        return '<div class="brow">' + r.map(function (cell) {
+          if (cell === '->' || cell === '<->' || cell === '↓') return '<span class="arr">' + (cell === '<->' ? '⇄' : cell === '↓' ? '↓' : '→') + '</span>';
+          if (cell.charAt(0) === '=') return '<div class="slot fixed">' + esc(cell.slice(1)) + '</div>';
+          var s = slotById[cell]; if (!s) return '';
+          var v = ts.place[s.id], ok = (s.ok || []).indexOf(v) >= 0;
+          return '<button class="slot' + (v ? ' filled' : '') + (done ? (ok ? ' ok' : ' bad') : '') + '" data-ts="' + s.id + '"' + (done ? ' disabled' : '') + '><span class="small muted">' + esc(s.label) + '</span><b>' + esc(v || '…') + '</b>' +
+            (done && !ok ? '<span class="small">Верно: ' + esc(s.ok.join(' / ')) + '</span>' : '') + '</button>';
+        }).join('') + '</div>';
+      }).join('') + '</div>';
+      if (done && tk.distractors) h += '<div class="small muted">Лишние блоки: ' + inline(tk.distractors) + '</div>';
+    }
+    if (tk.type === 'fix') {
+      h += '<div class="small muted">Нажмите на строки, в которых есть ошибка. Лишние отметки снижают балл.</div><div class="fixlines">' + tk.lines.map(function (l, i) {
+        var on = ts.sel.indexOf(i) >= 0, cls = 'fl';
+        if (done) cls += l.bad ? (on ? ' ok' : ' miss') : (on ? ' bad' : ''); else if (on) cls += ' on';
+        return '<button class="' + cls + '" data-tf="' + i + '"' + (done ? ' disabled' : '') + '><code>' + esc(l.t) + '</code>' + (done && l.bad ? '<div class="small">' + (on ? '✓ ' : '⚠ пропущено: ') + inline(l.why || '') + '</div>' : '') + (done && !l.bad && on ? '<div class="small">Здесь ошибки нет' + (l.why ? ': ' + inline(l.why) : '') + '</div>' : '') + '</button>';
+      }).join('') + '</div>';
+    }
+    if (done) { var sc = Math.round(100 * taskScore(tk, ts)); h += '<div class="tres ' + (sc >= 80 ? 'ok' : sc >= 50 ? 'mid' : 'bad') + '">Результат: ' + sc + '%</div>' + (tk.explain ? '<div class="fu">' + md(tk.explain) + '</div>' : ''); }
+    else h += '<div class="row" style="margin-top:10px"><button class="btn" data-tcheck="1">Проверить</button></div>';
+    return h + '</div>';
+  }
+  function taskBind(root, tk, ts, rerender, onCheck) {
+    function q(sel) { return root.querySelectorAll(sel); }
+    q('[data-to]').forEach(function (b) { b.onclick = function () { var i = +b.dataset.to, multi = tk.options.filter(function (o) { return o.ok; }).length > 1, p = ts.sel.indexOf(i); if (multi) { if (p >= 0) ts.sel.splice(p, 1); else ts.sel.push(i); } else ts.sel = [i]; rerender(); }; });
+    q('[data-up]').forEach(function (b) { b.onclick = function () { var p = +b.dataset.up, o = ts.order, t = o[p - 1]; o[p - 1] = o[p]; o[p] = t; rerender(); }; });
+    q('[data-dn]').forEach(function (b) { b.onclick = function () { var p = +b.dataset.dn, o = ts.order, t = o[p + 1]; o[p + 1] = o[p]; o[p] = t; rerender(); }; });
+    q('[data-tm]').forEach(function (s) { s.onchange = function () { ts.pick[s.dataset.tm] = s.value; rerender(); }; });
+    q('[data-tc]').forEach(function (b) { b.onclick = function () { var a = b.dataset.tc.split(':'); ts.pick[a[0]] = +a[1]; rerender(); }; });
+    q('[data-tb]').forEach(function (b) { b.onclick = function () { ts.held = ts.held === b.dataset.tb ? null : b.dataset.tb; rerender(); }; });
+    q('[data-ts]').forEach(function (b) { b.onclick = function () { var id = b.dataset.ts; if (ts.place[id]) { ts.place[id] = null; } else if (ts.held) { ts.place[id] = ts.held; ts.held = null; } else toast('Сначала выберите блок в палитре'); rerender(); }; });
+    q('[data-tf]').forEach(function (b) { b.onclick = function () { var i = +b.dataset.tf, p = ts.sel.indexOf(i); if (p >= 0) ts.sel.splice(p, 1); else ts.sel.push(i); rerender(); }; });
+    q('[data-tcheck]').forEach(function (b) { b.onclick = function () {
+      var empty = (tk.type === 'choice' || tk.type === 'fix') ? !ts.sel.length : tk.type === 'assemble' ? !Object.keys(ts.place).some(function (k) { return ts.place[k]; }) : (tk.type === 'match' || tk.type === 'classify') ? !Object.keys(ts.pick).length : false;
+      if (empty && !confirm('Вы ничего не выбрали. Проверить всё равно?')) return;
+      ts.done = 1; ts.score = taskScore(tk, ts); onCheck(); }; });
+  }
+
   function viewCase(id, stageParam) {
     var it = byId(id); if (!it) return notFound();
     touch(id);
@@ -241,13 +354,20 @@
       body += '<details' + (cur === 0 ? ' open' : '') + '><summary>Контекст кейса</summary>' + md(it.context) + diagramsBox(it.contextDiagrams) + '</details>';
       body += '<div class="panel' + (cur > 0 ? ' twist' : '') + '"><div class="label' + (cur > 0 ? ' twist' : '') + '">' + (cur > 0 ? 'Этап ' + (cur + 1) + ' · Усложнение' : 'Этап 1 · Базовая задача') + '</div><h3 style="margin-top:0">' + esc(s.title) + '</h3>' + md(s.prompt) + '</div>';
       if (s.hints && s.hints.length) body += '<details><summary>Подсказки (если застряли)</summary><ul>' + s.hints.map(function (x) { return '<li>' + inline(x) + '</li>'; }).join('') + '</ul></details>';
-      body += '<div class="label">Ваш ответ (сохраняется автоматически)</div><textarea id="ans" placeholder="Структура: допущения → решение → альтернативы и trade-offs → риски → что спросить у заказчика">' + esc(st.answers[cur] || '') + '</textarea>';
-      body += '<div class="row" style="margin:10px 0 16px"><button class="btn" id="reveal">' + (rev ? 'Эталон открыт' : 'Сравнить с эталоном') + '</button><span class="muted small" id="saved"></span></div>';
+      if (s.task) {
+        st.tk = st.tk || {};
+        var ts = st.tk[cur] = st.tk[cur] || taskInit(s.task, id + ':' + cur);
+        body += '<div id="taskbox">' + taskHTML(s.task, ts, !!ts.done, id + ':' + cur) + '</div>';
+        body += '<details' + (st.answers[cur] ? ' open' : '') + '><summary>Объясните своими словами (необязательно, как на интервью)</summary><textarea id="ans" placeholder="Почему именно так? Какие альтернативы и риски?">' + esc(st.answers[cur] || '') + '</textarea><span class="muted small" id="saved"></span></details>';
+      } else {
+        body += '<div class="label">Ваш ответ (сохраняется автоматически)</div><textarea id="ans" placeholder="Структура: допущения → решение → альтернативы и trade-offs → риски → что спросить у заказчика">' + esc(st.answers[cur] || '') + '</textarea>';
+        body += '<div class="row" style="margin:10px 0 16px"><button class="btn" id="reveal">' + (rev ? 'Эталон открыт' : 'Сравнить с эталоном') + '</button><span class="muted small" id="saved"></span></div>';
+      }
       if (rev) {
         body += '<div class="panel answer"><div class="label ok">Эталонный ответ</div>' + md(s.answer) + diagramsBox(s.diagrams) + '</div>';
         if (s.rubric && s.rubric.length) {
           var sc = st.scores[cur] || [];
-          body += '<div class="panel"><div class="label">Рубрика: отметьте, что было в вашем ответе</div><div class="rubric">' +
+          body += '<div class="panel"><div class="label">' + (s.task ? 'Что ещё интервьюер ждёт услышать устно (отметьте, что сказали бы)' : 'Рубрика: отметьте, что было в вашем ответе') + '</div><div class="rubric">' +
             s.rubric.map(function (r, i) { return '<label><input type="checkbox" data-r="' + i + '"' + (sc[i] ? ' checked' : '') + '><span>' + inline(r) + '</span></label>'; }).join('') +
             '</div><div class="small muted" style="margin-top:8px" id="rsc"></div></div>';
         }
@@ -268,6 +388,8 @@
     document.querySelectorAll('[data-stage]').forEach(function (b) { b.onclick = function () { if (!b.disabled) location.hash = '#/case/' + id + '/' + b.dataset.stage; }; });
     var ta = $('#ans'), t;
     if (ta) ta.oninput = function () { st.answers[cur] = ta.value; clearTimeout(t); t = setTimeout(function () { save(); var sv = $('#saved'); if (sv) sv.textContent = 'Сохранено'; }, 400); };
+    var tb = $('#taskbox');
+    if (tb) { var sT = it.stages[cur]; taskBind(tb, sT.task, st.tk[cur], function () { save(); var y = window.scrollY; viewCase(id, cur); window.scrollTo(0, y); }, function () { st.revealed[cur] = 1; save(); var y = window.scrollY; viewCase(id, cur); window.scrollTo(0, y); }); }
     var rv = $('#reveal');
     if (rv) rv.onclick = function () {
       if (st.revealed[cur]) return;
@@ -287,18 +409,22 @@
     if (nx) nx.onclick = function () { if (cur + 1 >= it.stages.length) st.done = 1; save(); location.hash = '#/case/' + id + '/' + (cur + 1); };
   }
   function caseSummary(it, st) {
-    var tot = 0, got = 0;
+    var sum = 0, cnt = 0;
     var rows = it.stages.map(function (s, i) {
-      var n = (s.rubric || []).length, g = (st.scores[i] || []).filter(Boolean).length; tot += n; got += g;
-      return '<tr><td>' + (i + 1) + '. ' + esc(s.title) + '</td><td>' + g + ' / ' + n + '</td></tr>';
+      var p, cell;
+      var tk = st.tk && st.tk[i];
+      if (s.task && tk && tk.done) { p = tk.score; cell = 'задание: ' + Math.round(100 * p) + '%'; }
+      else { var n = (s.rubric || []).length, g = (st.scores[i] || []).filter(Boolean).length; p = n ? g / n : 0; cell = 'рубрика: ' + g + ' / ' + n; }
+      sum += p; cnt++;
+      return '<tr><td>' + (i + 1) + '. ' + esc(s.title) + '</td><td>' + cell + '</td></tr>';
     }).join('');
-    var pct = tot ? Math.round(100 * got / tot) : 0;
+    var pct = cnt ? Math.round(100 * sum / cnt) : 0;
     st.pct = pct; save();
     var verdict = pct >= 75 ? 'Уровень уверенного кандидата. Переходите к следующему кейсу или к мок-интервью.' :
       pct >= 50 ? 'Хорошая база, но интервьюер найдёт пробелы. Перечитайте эталоны этапов с низким баллом и пройдите кейс заново через 2–3 дня.' :
         'Пока рано. Изучите источники ниже, затем пройдите кейс заново.';
     return '<div class="panel"><div class="label ok">Итог кейса</div><div class="score">' + pct + '%</div><p>' + verdict + '</p>' +
-      '<div class="md"><table><tr><th>Этап</th><th>Рубрика</th></tr>' + rows + '</table></div>' +
+      '<div class="md"><table><tr><th>Этап</th><th>Результат</th></tr>' + rows + '</table></div>' +
       (it.takeaways ? '<h3>Ключевые выводы</h3>' + md(it.takeaways) : '') + diagramsBox(it.diagrams) + sourcesBox(it.sources) +
       '<div class="row" style="margin-top:12px"><button class="btn sec" id="restart">Пройти заново (ответы сотрутся)</button><a class="btn ghost" href="#/block/' + it.block + '">К блоку</a></div></div>';
   }

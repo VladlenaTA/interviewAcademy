@@ -68,7 +68,16 @@ for (const it of items) {
     for (let s = 0; s < it.n; s++) {
       const hasAns = await ev(`!!document.querySelector('#ans')`); if (!hasAns) { problems.push(`${it.id}: нет поля ответа на этапе ${s}: ` + await ev('location.hash + " | " + document.querySelector("#app").innerText.slice(250,900)')); break; }
       await ev(`(()=>{const t=document.querySelector('#ans'); t.value='тестовый ответ'; t.dispatchEvent(new Event('input')); return 1})()`);
-      if (!await click('#reveal')) problems.push(`${it.id}: нет кнопки reveal на этапе ${s}`);
+      if (await ev(`!!document.querySelector('[data-tcheck]')`)) {
+        await click('[data-to]'); await click('[data-tf]'); await click('[data-dn]'); await click('[data-tc]');
+        await ev(`(()=>{const s=document.querySelector('[data-tm]'); if(s){s.selectedIndex=1; s.dispatchEvent(new Event('change'))} return 1})()`);
+        await click('[data-tb]'); await click('[data-ts]');
+        if (it.id === 'sa-fiscal' && s === 1) await shot('11-assemble', 1280, 1400);
+        if (!await click('[data-tcheck]')) problems.push(`${it.id}: нет кнопки проверки задания на этапе ${s}`);
+        await sleep(60);
+        if (!await ev(`!!document.querySelector('.tres')`)) problems.push(`${it.id}: задание не проверилось на этапе ${s}`);
+        if (it.id === 'sa-fiscal' && s === 1) await shot('12-assemble-checked', 1280, 1600);
+      } else if (!await click('#reveal')) problems.push(`${it.id}: нет кнопки reveal на этапе ${s}`);
       await sleep(60);
       const ok = await ev(`!!document.querySelector('.panel.answer')`);
       if (!ok) problems.push(`${it.id}: эталон не открылся на этапе ${s}`);
