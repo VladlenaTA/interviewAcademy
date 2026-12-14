@@ -111,7 +111,7 @@ def apply_depth(it, depth, errors):
         if patch.get('title_check') and not sec['title'].startswith(patch['title_check']): errors.append(f'depth/{fname}: {it["id"]}#{idx} заголовок не совпал: {sec["title"]}')
         if patch.get('theory'): sec['theory'] = ((sec.get('theory') or '') + '\n' + patch['theory']).strip()
         sec['examples'] = (sec.get('examples') or []) + (patch.get('examples') or [])
-        if patch.get('diagrams'): sec['diagrams'] = (sec.get('diagrams') or []) + patch['diagrams']
+        if patch.get('diagrams'): sec['diagrams'] = list(dict.fromkeys((sec.get('diagrams') or []) + patch['diagrams']))
         if patch.get('visual'): sec['visual'] = patch['visual']
 
 def apply_tasks(it, tasks, errors):
